@@ -1,17 +1,17 @@
 # Gridfinity Onshape Generator
 
 ## Description
-Custom FeatureScript to generate gridfinity bins in onshape, with custom features, or filled
-to the top to be able to cut out shapes on them.
+Custom FeatureScript for generating Gridfinity bins in Onshape. You can customise
+the bins or fill them to the top so you can cut shapes into them.
 
 ## Features
-* All measurements strictly follow the gridfinity standard
+* All measurements strictly follow the Gridfinity standard
 * Create bins of any size
-* Add magnets to the bottom, customise their size and add easy-removers for them
+* Add magnets to the bottom, customise their size and add cutouts for easy removal
 * Add screws to the bottom and customise their size
-* Fill the bin until the lip, or fully to the top to be able to cut out shapes on it
-* Create two types of stackable lips: rounded or sharp
-* Add labels to your bins, and modify the width and offset of them
+* Fill the bin up to the lip or all the way to the top so you can cut shapes into it
+* Create rounded or sharp stackable lips
+* Add labels to your bins and adjust their width and offset
 * Create two types of finger slides (chamfer or fillet)
 
 ## Installation

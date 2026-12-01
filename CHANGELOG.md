@@ -71,7 +71,7 @@ All notable changes to this project are documented in this file.
 ### Added
 
 - Added the initial Gridfinity bin FeatureScript.
-- Added magnet holes, stackable lids, shell/hollow geometry, labels, and finger slides.
+- Added magnet holes, stackable lips, shell/hollow geometry, labels, and finger slides.
 - Added the feature icon, README, and license.
 - Added configurable body wall thickness.
 

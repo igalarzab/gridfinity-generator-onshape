@@ -6,13 +6,13 @@
  * Author: Jose Galarza (@igalarzab)
  * <https://x.com/igalarzab>
  *
- * You can submit bugs and feature requests in:
+ * Report bugs and request features on GitHub.
  * <https://github.com/igalarzab/gridfinity-generator-onshape>
  *
- * Gridfinity is an original idea developed by Zach Freedman
+ * Gridfinity is an original idea developed by Zack Freedman
  * <https://www.youtube.com/@ZackFreedman>
  *
- * Gridfinity Specifications thanks to @Stu142
+ * Thanks to @Stu142 for the Gridfinity specifications.
  * <https://github.com/Stu142/Gridfinity-Documentation>
  *
  * This work is licensed under Creative Commons Attribution-ShareAlike 4.0
@@ -20,10 +20,10 @@
  *
  */
 
-FeatureScript 2656;
+FeatureScript 3132;
 
-import(path: 'onshape/std/common.fs', version: '2656.0');
-import(path: 'onshape/std/geometry.fs', version: '2656.0');
+import(path: 'onshape/std/common.fs', version: '3132.0');
+import(path: 'onshape/std/geometry.fs', version: '3132.0');
 
 icon::import(path: 'ee93c9c076a700a661adcd6f', version: 'cc6e67e2b4cf4e6ce87b92f5');
 
@@ -32,8 +32,7 @@ icon::import(path: 'ee93c9c076a700a661adcd6f', version: 'cc6e67e2b4cf4e6ce87b92f
  *
  * Dimensions.
  *
- * You can change any of these dimensions to modify your bin, but doing so will make
- * your part to be not-Gridfinity compliant
+ * Changing these dimensions can make your bin incompatible with Gridfinity.
  *
  */
 
@@ -109,8 +108,8 @@ const UNIT_SIZE_RANGE = [12, 42, 72];
 const FINGER_SLIDE_HEIGHT_RANGE = [2, 10, 15];
 
 
-// Sweep contour for each lid type (in mm)
-const LID_SWEEP = {
+// Sweep contour for each lip type (in mm)
+const LIP_SWEEP = {
     TopLipShape.SHARP: {
         x: [-2.6, 4.4, 2.5, 0.7, 0.0, -2.6],
         y: [ 0.0, 0.0, 1.9, 1.9, 2.6,  0.0],
@@ -128,7 +127,7 @@ const LID_SWEEP = {
  *
  */
 
-annotation { 'Feature Type Name' : 'Gridfinity Bin', 'Feature Type Description' : 'Create a gridfinity bin', 'Icon': icon::BLOB_DATA }
+annotation { 'Feature Type Name' : 'Gridfinity Bin', 'Feature Type Description' : 'Create a Gridfinity bin', 'Icon': icon::BLOB_DATA }
 export const gridfinityBin = defineFeature(function(context is Context, id is Id, definition is map)
     precondition
     {
@@ -240,8 +239,8 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
 
         annotation { 'Group Name' : 'Advanced Config', 'Collapsed By Default' : true }
         {
-            annotation { 'Name' : 'Wall Thicknes', 'UIHint' : [UIHint.REMEMBER_PREVIOUS_VALUE] }
-            isLength(definition.bodyWallThicknes, { (millimeter): BODY_WALL_THICKNESS_RANGE } as LengthBoundSpec);
+            annotation { 'Name' : 'Wall Thickness', 'UIHint' : [UIHint.REMEMBER_PREVIOUS_VALUE] }
+            isLength(definition.bodyWallThickness, { (millimeter): BODY_WALL_THICKNESS_RANGE } as LengthBoundSpec);
             
             annotation { 'Name' : 'Unit Size', 'UIHint' : [UIHint.REMEMBER_PREVIOUS_VALUE] }
             isLength(definition.unitSize, { (millimeter): UNIT_SIZE_RANGE } as LengthBoundSpec);
@@ -253,7 +252,7 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
         const body = bodyCreate(context, definition, id + 'Body', base);
         const top = topCreate(context, definition, id + 'Top', body);
 
-        // Merge the base parts in one part
+        // Merge the base parts into a single part
         mergeParts(context, id + 'BaseBin', [base, body, top]);
 
         // Create the finger slide if needed
@@ -267,7 +266,7 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
             mergeParts(context, id + 'BaseBinWithLabel', [base, label]);
         }
 
-        // Center the bin in the origin
+        // Center the bin at the origin
         centerPart(context, id + 'Center', base.id);
 
         // Rename the bin
@@ -332,7 +331,7 @@ function baseCreate(context is Context, definition is map, id is Id) {
             });
 
             const magnetsHoleId = id + 'MagnetsHole';
-            substractParts(context, magnetsHoleId, basePart.id, [magnets.id]);
+            subtractParts(context, magnetsHoleId, basePart.id, [magnets.id]);
 
             if (definition.baseMagnetLeadIn) {
                 baseCreateMagnetLeadIn(context, id, basePart, magnetsHoleId, magnetRadius, definition.baseMagnetLeadInSize);
@@ -365,7 +364,7 @@ function baseCreate(context is Context, definition is map, id is Id) {
                 depth: definition.baseScrewDepth,
             });
 
-            substractParts(context, id + 'ScrewsHole', basePart.id, [screws.id]);
+            subtractParts(context, id + 'ScrewsHole', basePart.id, [screws.id]);
             removeBodies(context, id + 'DeleteScrewsSketch', [screwHolesSketch.id]);
         }
     }
@@ -389,7 +388,7 @@ function baseCreate(context is Context, definition is map, id is Id) {
         });
     }
 
-    // Layer 4 is common to all the bases, that's why we do it after the linearPattern
+    // Create layer 4 after the linear pattern because all bases share it
     const layer4Sketch = baseLayer4Sketch(
         context,
         definition,
@@ -409,7 +408,7 @@ function baseCreate(context is Context, definition is map, id is Id) {
         layer4Extrude,
     ]);
 
-    // Remove sketches, they are not needed anymore
+    // Remove sketches that are no longer needed
     removeBodies(context, id + 'DeleteBaseSketches', [baseSketch.id, layer4Sketch.id]);
 
     return { 'id': basePart.id, 'layer4Id': layer4Extrude.id };
@@ -476,7 +475,7 @@ function baseHolesSketch(context is Context, definition is map, id is Id, base i
 
 function baseCreateMagnetLeadIn(context is Context, id is Id, base is map, magnetHoleId is Id, magnetRadius is ValueWithUnits, leadInSize is ValueWithUnits) {
     const bottomLoop = qLoopEdges(findFace(context, base.id, Orientation.BOTTOM));
-    const magnetHoleEdges = qCreatedBy(magnetHoleId + 'Substract', EntityType.EDGE);
+    const magnetHoleEdges = qCreatedBy(magnetHoleId + 'Subtract', EntityType.EDGE);
     const magnetEntryEdges = qIntersection(bottomLoop, magnetHoleEdges);
 
     opChamfer(context, id + 'MagnetsLeadIn', {
@@ -565,7 +564,7 @@ function bodyCreate(context is Context, definition is map, id is Id, base is map
             filletRadius: Dims.bodyInternalFillet,
         });
 
-        substractParts(context, id, bodyExtrude.id, [hollowExtrude.id]);
+        subtractParts(context, id, bodyExtrude.id, [hollowExtrude.id]);
         removeBodies(context, id + 'DeleteBodyHollowSketch', [sketch.id]);
     }
 
@@ -580,18 +579,19 @@ function bodyHollowSketch(context is Context, definition is map, id is Id, base 
         'sketchPlane' : findFace(context, base.layer4Id, Orientation.TOP)
     });
 
+    const wallThickness = definition.bodyWallThickness;
     var fingerSlideOffset = 0 * millimeter;
 
     if (definition.fingerSlide) {
-        fingerSlideOffset = max(0 * millimeter, Dims.topStackableLipWidth - definition.bodyWallThicknes);
+        fingerSlideOffset = max(0 * millimeter, Dims.topStackableLipWidth - wallThickness);
     }
 
     const offset = -baseCalculateOffset();
 
-    const initX = offset + definition.bodyWallThicknes;
-    const initY = offset + definition.bodyWallThicknes + fingerSlideOffset;
-    const endX  = offset - definition.bodyWallThicknes + (definition.unitSize * definition.columns) - (Dims.unitSeparator * 2);
-    const endY  = offset - definition.bodyWallThicknes + (definition.unitSize * definition.rows) - (Dims.unitSeparator * 2);
+    const initX = offset + wallThickness;
+    const initY = offset + wallThickness + fingerSlideOffset;
+    const endX  = offset - wallThickness + (definition.unitSize * definition.columns) - (Dims.unitSeparator * 2);
+    const endY  = offset - wallThickness + (definition.unitSize * definition.rows) - (Dims.unitSeparator * 2);
 
     skRectangle(sketch, 'rectangle', {
         'firstCorner': vector(initX, initY),
@@ -628,7 +628,7 @@ function topCreate(context is Context, definition is map, id is Id, body is map)
         return { 'id': undefined };
     }
 
-    // Otherwise we prepare the sweep to create the lid
+    // Otherwise we prepare the sweep to create the lip
     const lipSketch = topLipSketch(context, definition, id + 'Lip', body);
     const topLoop = qIntersection(qCreatedBy(body.id, EntityType.EDGE), qLoopEdges(topFace));
 
@@ -664,7 +664,7 @@ function topLipSketch(context is Context, definition is map, id is Id, top is ma
         'parameter': vector(0.5, 0)
     });
 
-    // We need a plane perpendicular to the lid to create the sketch for the sweep
+    // We need a plane perpendicular to the lip to create the sketch for the sweep
     const perpendicularPlane = plane(
         tangentPlane.origin,
         -tangentPlane.x,
@@ -675,8 +675,8 @@ function topLipSketch(context is Context, definition is map, id is Id, top is ma
         'sketchPlane' : perpendicularPlane
     });
 
-    const x = LID_SWEEP[definition.lipShape]['x'];
-    const y = LID_SWEEP[definition.lipShape]['y'];
+    const x = LIP_SWEEP[definition.lipShape]['x'];
+    const y = LIP_SWEEP[definition.lipShape]['y'];
 
     for (var i = 0; i != size(x)-1; i += 1) {
         skLineSegment(sketch, 'Line' ~ i, {
@@ -877,12 +877,12 @@ function mergeParts(context is Context, id is Id, parts is array) {
         tools: qUnion(finalParts)
     });
 
-    // In an union, no new part is created, so we return the first part that's defined
+    // In a union, no new part is created, so we return the first part that's defined
     return { 'id': firstPartId };
 }
 
 
-function substractParts(context is Context, id is Id, targetId is Id, partIds is array) {
+function subtractParts(context is Context, id is Id, targetId is Id, partIds is array) {
     var parts = [];
     var firstPartId = undefined;
 
@@ -896,7 +896,7 @@ function substractParts(context is Context, id is Id, targetId is Id, partIds is
         }
     }
 
-    opBoolean(context, id + 'Substract', {
+    opBoolean(context, id + 'Subtract', {
         operationType: BooleanOperationType.SUBTRACTION,
         targets: qCreatedBy(targetId, EntityType.BODY),
         tools: qUnion(parts)
