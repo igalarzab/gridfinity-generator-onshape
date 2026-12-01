@@ -2,6 +2,23 @@
 
 All notable changes to this project are documented in this file.
 
+## [v3.0.0] - 2026-12-01
+
+### Breaking
+
+- The wall thickness parameter is now `bodyWallThickness`. Check the Wall Thickness value after upgrading an existing feature and re-enter it if needed. FeatureScript callers should use the new parameter key.
+- The Boolean operation ID changed from `Substract` to `Subtract`. After upgrading, check downstream references to faces or edges created by the magnet holes, screw holes, and bin hollowing operations.
+
+### Changed
+
+- Updated FeatureScript and the Onshape standard library imports from 2656 to 3132.
+
+### Documentation
+
+- Added a project changelog and corrected wording in the README and feature labels.
+
+[Full changelog](https://github.com/igalarzab/gridfinity-generator-onshape/compare/v2.0.0...v3.0.0)
+
 ## [v2.0.0] - 2026-06-17
 
 ### Breaking
