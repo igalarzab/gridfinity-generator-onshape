@@ -90,6 +90,20 @@ triggered by the repository owner against the PR base commit, or by manual
 dispatch on main against its first parent. Download the `gridfinity-regression`
 artifact for the report. Leave the repository variable unset for offline-only CI.
 
+### Editable PR previews
+
+Each trusted PR gets a **Test PR in Onshape** link in its Actions summary
+and a deployment URL. Include that direct link in the PR description and
+when handing the PR back for testing. Open the link and double-click
+**Gridfinity Bin** to try the controls on a 3x3 bin.
+
+The runner reserves two tabs in the test document per PR, named
+`PR 11 - Bin` and `PR 11 - Generator` for PR #11, for example. It refreshes
+only that PR's preview on each run and resets the bin settings. Keep the
+tab names intact. Copy the bin elsewhere to keep edits. Other previews and
+the shared regression tabs are separate. Main and local runs leave previews
+alone unless you explicitly set `GRIDFINITY_PR` to a PR number.
+
 ## Manual checks
 
 Run these cases in an empty Onshape Part Studio with the candidate FeatureScript.

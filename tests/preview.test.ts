@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { openFixture, type Api } from './onshape.ts';
+import { publishPreview } from './preview.ts';
+
+const documentId = 'a'.repeat(24);
+const workspace = 'b'.repeat(24);
+const source = readFileSync('script.js', 'utf8');
+const doc = { id: documentId, defaultWorkspace: { id: workspace }, name: 'Gridfinity Generator Tests', public: true };
+const root = '/d/' + documentId + '/w/' + workspace;
+
+test('each PR gets a stable editable bin linked to its own Feature Studio', async () => {
+    const tabs = [
+        { name: 'Part Studio 1', id: 'c'.repeat(24), elementType: 'PARTSTUDIO' },
+        { name: 'Gridfinity test generator', id: 'd'.repeat(24), elementType: 'FEATURESTUDIO' },
+    ];
+    type Feature = { featureType: string; namespace: string; featureId: string; parameters: { parameterId: string; value: string }[] };
+    const features = new Map<string, Feature>();
+    const writes: string[] = [];
+    const call: Api = async (path, body) => {
+        if (body) writes.push(path);
+        if (path === '/documents/' + documentId) return doc;
+        if (path === '/documents' + root + '/elements') return tabs;
+        if (path === '/partstudios' + root || path === '/featurestudios' + root) {
+            const elementType = path.startsWith('/part') ? 'PARTSTUDIO' : 'FEATURESTUDIO';
+            const tab = { name: (body as { name: string }).name, id: String(tabs.length).repeat(24), elementType, microversionId: 'e'.repeat(24) };
+            tabs.push(tab);
+            return tab;
+        }
+        if (path.startsWith('/featurestudios')) {
+            assert.doesNotMatch((body as { contents: string }).contents, /gridfinityRegression|icon::/);
+            return {};
+        }
+        if (!body) return { features: features.has(path) ? [features.get(path)] : [] };
+        const { feature } = body as { feature: Feature };
+        assert.equal(feature.featureType, 'gridfinityBin');
+        assert.equal(feature.parameters.find(p => p.parameterId === 'baseMagnetPlacement')?.value, 'OUTER_CORNERS');
+        features.set(path.split('/featureid/')[0], { ...feature, featureId: 'bin' });
+        return { featureState: { featureStatus: 'OK' } };
+    };
+    const preview = (pr: string) => publishPreview(documentId, true, pr, source, call);
+    const first = await preview('11');
+    const second = await preview('12');
+    assert.notEqual(first, second);
+    assert.equal(first, 'https://cad.onshape.com/documents/' + documentId + '/w/' + workspace + '/e/' + tabs[2].id);
+    assert.equal(new Set([...features.values()].map(f => f.namespace)).size, 2);
+    writes.length = 0;
+    assert.equal(await preview('11'), first);
+    await openFixture(documentId, call, true);
+    assert.deepEqual(writes, [
+        '/featurestudios' + root + '/e/' + tabs[3].id,
+        '/partstudios' + root + '/e/' + tabs[2].id + '/features/featureid/bin',
+    ]);
+    writes.length = 0;
+    for (const f of features.values()) f.featureType = 'sketch';
+    await assert.rejects(preview('11'), /unrelated/);
+    tabs.push(tabs[2]);
+    await assert.rejects(preview('11'), /unique/);
+    assert.deepEqual(writes, []);
+});
+
+test('preview rejects invalid PR numbers, production and a visibility mismatch before writes', async () => {
+    const noCall = async () => assert.fail();
+    await assert.rejects(publishPreview(documentId, true, '../11', source, noCall), /Invalid pull/);
+    await assert.rejects(publishPreview('3cbb7496bf21033c93732426', true, '11', source, noCall), /production/);
+    await assert.rejects(publishPreview(documentId, false, '11', source, async () => doc), /dedicated private/);
+});

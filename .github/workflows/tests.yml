@@ -31,7 +31,9 @@ jobs:
         github.event.pull_request.user.login == github.repository_owner))
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment: onshape-tests
+    environment:
+      name: onshape-tests
+      url: ${{ steps.tests.outputs.url }}
     concurrency:
       group: gridfinity-onshape
       cancel-in-progress: false
@@ -43,8 +45,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: node tests/run.ts --images
+      - id: tests
+        run: node tests/run.ts --images
         env:
+          GRIDFINITY_PR: ${{ github.event.pull_request.number }}
           GRIDFINITY_BASE: ${{ github.event.pull_request.base.sha || 'HEAD^1' }}
           ONSHAPE_PUBLIC_TESTS: ${{ vars.ONSHAPE_PUBLIC_TESTS }}
           ONSHAPE_TEST_DOCUMENT: ${{ vars.ONSHAPE_TEST_DOCUMENT }}

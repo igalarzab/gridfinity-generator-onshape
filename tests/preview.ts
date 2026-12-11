@@ -1,0 +1,59 @@
+import { defaults, enums, generatorSource } from './matrix.ts';
+import { id, request, testDocument, type Api } from './onshape.ts';
+
+function previewParameters(namespace: string) {
+    const bin = {
+        ...defaults, rows: 3, columns: 3, magnets: true,
+        baseMagnetPlacement: 'OUTER_CORNERS', baseMagnetEasyRemover: true,
+    };
+    return Object.entries(bin).map(([parameterId, value]) => {
+        if (typeof value === 'boolean') return { btType: 'BTMParameterBoolean-144', parameterId, value };
+        if (typeof value === 'string') {
+            const enumName = enums[parameterId as keyof typeof enums];
+            return { btType: 'BTMParameterEnum-145', parameterId, enumName, namespace, value };
+        }
+        const isInteger = ['rows', 'columns', 'height'].includes(parameterId);
+        const expression = String(value) + (isInteger ? '' : ' mm');
+        return { btType: 'BTMParameterQuantity-147', parameterId, expression, isInteger };
+    });
+}
+
+export async function publishPreview(documentId: string, isPublic: boolean, pr: string, source: string, call: Api = request) {
+    if (!/^[1-9]\d*$/.test(pr)) throw new Error('Invalid pull request number.');
+    const contents = generatorSource(source);
+    const { root, workspace, elements, writeStudio } = await testDocument(documentId, call, isPublic);
+    const tabs = await elements();
+
+    async function tab(label: 'Bin' | 'Generator') {
+        const name = 'PR ' + pr + ' - ' + label;
+        const type = label === 'Bin' ? 'PARTSTUDIO' : 'FEATURESTUDIO';
+        const matches = tabs.filter(t => t.name === name);
+        if (matches.length > 1 || (matches.length && matches[0].elementType !== type)) {
+            throw new Error('Expected a unique ' + type + ' named ' + name);
+        }
+        const path = label === 'Bin' ? '/partstudios' : '/featurestudios';
+        const element = matches[0] ?? await call(path + root, { name });
+        return id(element.id);
+    }
+
+    const part = await tab('Bin');
+    const studio = await tab('Generator');
+    const path = '/partstudios' + root + '/e/' + part + '/features';
+    const { features } = await call(path);
+    const previous = features[0];
+    if (features.length > 1 || (previous && (previous.featureType !== 'gridfinityBin' ||
+        !previous.namespace?.startsWith('e' + studio + '::m')))) {
+        throw new Error('Refusing to overwrite unrelated features in the PR preview.');
+    }
+    const namespace = await writeStudio(studio, contents);
+    const feature = {
+        btType: 'BTMFeature-134', featureType: 'gridfinityBin', featureId: previous?.featureId,
+        name: 'Gridfinity Bin', namespace, parameters: previewParameters(namespace),
+    };
+    const endpoint = previous ? path + '/featureid/' + encodeURIComponent(previous.featureId) : path;
+    const result = await call(endpoint, { btType: 'BTFeatureDefinitionCall-1406', feature });
+    if (result.featureState?.featureStatus !== 'OK' || result.featureState.inactive) {
+        throw new Error('PR preview failed to regenerate. Check the preview Feature Studio notices.');
+    }
+    return 'https://cad.onshape.com/documents/' + documentId + '/w/' + workspace + '/e/' + part;
+}

@@ -34,12 +34,12 @@ export async function request(path: string, body?: object) {
     return response.json();
 }
 
-function id(value: string) {
+export function id(value: string) {
     if (!/^[0-9a-f]{24}$/.test(value)) throw new Error('Invalid Onshape ID. See TESTING.md.');
     return value;
 }
 
-type Api = typeof request;
+export type Api = typeof request;
 type Element = { id: string; name: string; elementType: string; microversionId: string };
 
 export async function setup(isPublic: boolean, call: Api = request) {
@@ -50,15 +50,27 @@ export async function setup(isPublic: boolean, call: Api = request) {
     await call('/featurestudios/d/' + id(doc.id) + '/w/' + id(doc.defaultWorkspace.id), { name: studioName });
 }
 
-export async function openFixture(documentId: string, call: Api = request, isPublic = false) {
+export async function testDocument(documentId: string, call: Api, isPublic: boolean) {
     if (id(documentId) === production) throw new Error('Refusing to use the production document.');
     const doc = await call('/documents/' + documentId);
     if (doc.id !== documentId || doc.name !== documentName || doc.public !== isPublic) {
         throw new Error('Expected the dedicated ' + (isPublic ? 'public' : 'private') + ' document named ' + documentName);
     }
-    const root = '/d/' + documentId + '/w/' + id(doc.defaultWorkspace.id);
+    const workspace = id(doc.defaultWorkspace.id);
+    const root = '/d/' + documentId + '/w/' + workspace;
     const elements = (): Promise<Element[]> => call('/documents' + root + '/elements');
-    const tabs = await elements();
+    async function writeStudio(studio: string, contents: string) {
+        await call('/featurestudios' + root + '/e/' + id(studio), { contents });
+        const updated = (await elements()).find(t => t.id === studio);
+        if (!updated) throw new Error('Test Feature Studio disappeared');
+        return 'e' + studio + '::m' + id(updated.microversionId);
+    }
+    return { root, workspace, elements, writeStudio };
+}
+
+export async function openFixture(documentId: string, call: Api = request, isPublic = false) {
+    const { root, elements, writeStudio } = await testDocument(documentId, call, isPublic);
+    const tabs = (await elements()).filter(t => !/^PR [1-9]\d* - (Bin|Generator)$/.test(t.name));
     const parts = tabs.filter(t => t.elementType === 'PARTSTUDIO');
     const studios = tabs.filter(t => t.elementType === 'FEATURESTUDIO');
     if (parts.length !== 1 || studios.length !== 1 || studios[0].name !== studioName) {
@@ -66,7 +78,6 @@ export async function openFixture(documentId: string, call: Api = request, isPub
     }
     const part = '/partstudios' + root + '/e/' + id(parts[0].id);
     const studio = id(studios[0].id);
-    const fs = '/featurestudios' + root + '/e/' + studio;
     const { features } = await call(part + '/features');
     if (features.length > 1 || (features.length && features[0].featureType !== 'gridfinityRegression')) {
         throw new Error('Refusing to modify a Part Studio containing other features.');
@@ -74,11 +85,7 @@ export async function openFixture(documentId: string, call: Api = request, isPub
     let featureId: string | undefined = features[0]?.featureId;
     return async function upload(source: string) {
         const run = randomInt(1, 2147483647);
-        const contents = testStudio(source, run);
-        await call(fs, { contents });
-        const updated = (await elements()).find(t => t.id === studio);
-        if (!updated) throw new Error('Test Feature Studio disappeared');
-        const namespace = 'e' + studio + '::m' + id(updated.microversionId);
+        const namespace = await writeStudio(studio, testStudio(source, run));
 
         return async function generate(test: Case, caseNumber: number, images: boolean) {
             const feature = {

@@ -24,7 +24,7 @@ export type Case = {
 
 export const matrix: Case[] = cases;
 const geometry = readFileSync(new URL('./geometry.fs', import.meta.url), 'utf8');
-const enums = {
+export const enums = {
     fillType: 'FillType', lipShape: 'TopLipShape', fingerSlideType: 'FingerSlideType',
     baseMagnetPlacement: 'MagnetPlacement',
 };
@@ -44,14 +44,18 @@ function definition(test: Case) {
     return '{' + fields.join(', ') + '}';
 }
 
-export function testStudio(source: string, run: number) {
+export function generatorSource(source: string) {
     // The icon is a blob local to the production document.
     const generator = source.replace(/^icon::import\(.*\);$/m, '').replace(", 'Icon': icon::BLOB_DATA", '');
     if (generator.includes('icon::') || !generator.includes('export const gridfinityBin = defineFeature')) {
         throw new Error('Review the Feature Studio imports and gridfinityBin entry point before uploading');
     }
 
-    return generator + `
+    return generator;
+}
+
+export function testStudio(source: string, run: number) {
+    return generatorSource(source) + `
 annotation { "Feature Type Name" : "Gridfinity regression" }
 export const gridfinityRegression = defineFeature(function(context is Context, id is Id, definition is map)
     precondition {
