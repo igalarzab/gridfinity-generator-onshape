@@ -2,6 +2,25 @@
 
 All notable changes to this project are documented in this file.
 
+## [v3.1.0] - Unreleased
+
+### Added
+
+- Added `Magnet Placement` under `Add Magnets`. Choose `Perimeter Cells` or `Outer Corners` to use fewer magnets. The default `All Cells` preserves the old layout. Screw placement stays the same.
+- Added offline tests, live Onshape geometry checks and visual comparison reports. Each trusted PR gets its own editable Onshape preview.
+
+### Changed
+
+- Centralized bin dimensions and shared the hole creation logic between magnets and screws.
+
+### Fixed
+
+- The live runner now retries rate-limited Onshape requests without restarting the test matrix.
+
+### Documentation
+
+- Added a manual regression matrix and repository guidance for testing, PR previews and semantic versioning.
+
 ## [v3.0.0] - 2026-12-01
 
 ### Breaking
