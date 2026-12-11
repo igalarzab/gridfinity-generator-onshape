@@ -42,19 +42,19 @@ function id(value: string) {
 type Api = typeof request;
 type Element = { id: string; name: string; elementType: string; microversionId: string };
 
-export async function setup(call: Api = request) {
+export async function setup(isPublic: boolean, call: Api = request) {
     if (process.env.CI || process.env.ONSHAPE_TEST_DOCUMENT) throw new Error('Setup is only for a new local test document.');
-    const doc = await call('/documents', { name: documentName, isPublic: false });
+    const doc = await call('/documents', { name: documentName, isPublic });
     console.log('ONSHAPE_TEST_DOCUMENT=' + id(doc.id));
-    if (doc.public !== false || doc.id === production) throw new Error('Expected a new private test document.');
+    if (doc.public !== isPublic || doc.id === production) throw new Error('Unexpected test document or visibility.');
     await call('/featurestudios/d/' + id(doc.id) + '/w/' + id(doc.defaultWorkspace.id), { name: studioName });
 }
 
-export async function openFixture(documentId: string, call: Api = request) {
+export async function openFixture(documentId: string, call: Api = request, isPublic = false) {
     if (id(documentId) === production) throw new Error('Refusing to use the production document.');
     const doc = await call('/documents/' + documentId);
-    if (doc.id !== documentId || doc.name !== documentName || doc.public !== false) {
-        throw new Error('Expected the dedicated private document named ' + documentName);
+    if (doc.id !== documentId || doc.name !== documentName || doc.public !== isPublic) {
+        throw new Error('Expected the dedicated ' + (isPublic ? 'public' : 'private') + ' document named ' + documentName);
     }
     const root = '/d/' + documentId + '/w/' + id(doc.defaultWorkspace.id);
     const elements = (): Promise<Element[]> => call('/documents' + root + '/elements');
@@ -123,7 +123,9 @@ export function decode(response: Evaluation, run: number, number: number) {
 
 async function shadedView(call: Api, part: string, view: string): Promise<string> {
     const { images } = await call(part + '/shadedviews?viewMatrix=' + view + '&pixelSize=0&edges=show&outputWidth=512&outputHeight=512');
-    const image = images?.[0]?.[0];
-    if (typeof image !== 'string' || !/^[A-Za-z0-9+/]+=*$/.test(image)) throw new Error('Invalid shaded view');
-    return image;
+    const image = images?.[0];
+    if (typeof image !== 'string' || !image.startsWith('iVBORw0KGgo')) throw new Error('Expected a PNG shaded view');
+    const png = Buffer.from(image, 'base64');
+    if (png.toString('ascii', png.length - 8, png.length - 4) !== 'IEND') throw new Error('Truncated shaded view');
+    return png.toString('base64');
 }

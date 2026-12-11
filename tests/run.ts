@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { matrix, compare, measurements } from './matrix.ts';
-import { openFixture, setup } from './onshape.ts';
+import { openFixture, request, setup } from './onshape.ts';
 
 type Result = { values: number[]; image?: string };
 
@@ -24,7 +24,8 @@ function render(image?: string) {
 
 async function run() {
     const args = process.argv.slice(2);
-    if (args.length === 1 && args[0] === '--setup') return setup();
+    const isPublic = process.env.ONSHAPE_PUBLIC_TESTS === 'true';
+    if (args.length === 1 && args[0] === '--setup') return setup(isPublic);
     if (args.some(arg => arg !== '--images')) throw new Error('Usage: node tests/run.ts [--setup | --images]');
     const documentId = process.env.ONSHAPE_TEST_DOCUMENT;
     if (!documentId) throw new Error('Missing ONSHAPE_TEST_DOCUMENT. See TESTING.md for setup.');
@@ -32,7 +33,7 @@ async function run() {
     const ref = process.env.GRIDFINITY_BASE || 'origin/main';
     const base = execFileSync('git', ['show', '--no-textconv', '--end-of-options', ref + ':script.js'], { encoding: 'utf8' });
     const candidate = readFileSync('script.js', 'utf8');
-    const upload = await openFixture(documentId);
+    const upload = await openFixture(documentId, request, isPublic);
     const changed = base !== candidate;
     console.log(changed ? 'Measuring reference ' + ref : 'Source matches ' + ref + ', running absolute checks only');
     const baseline = changed ? await measure(upload, base, images) : undefined;

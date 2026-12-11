@@ -14,13 +14,19 @@ builds geometry in Onshape.
 
 ### One-time setup
 
-1. Use a test account with access to private documents and only the documents
-   needed for testing. Create an [Onshape API key](https://onshape-public.github.io/docs/auth/apikeys/)
+Private documents are the default. On the [Free plan](https://cad.onshape.com/help/Content/Plans/managing_your_onshape_account_and_subscription.htm),
+only use this runner if the source, candidate changes, measurements and
+document history can be public. Anyone can view and copy the test document.
+To opt in, set `ONSHAPE_PUBLIC_TESTS=true` before setup and for every run,
+including as a repository Actions variable for CI. A visibility mismatch stops
+the runner before upload.
+
+1. Use a test account with only the documents needed for testing. Create an [Onshape API key](https://onshape-public.github.io/docs/auth/apikeys/)
    on `cad.onshape.com` with document read and write access. Keys act with the
    account's permissions. The runner's document checks do not restrict the key.
 2. Expose `ONSHAPE_ACCESS_KEY` and `ONSHAPE_SECRET_KEY` through your shell or
    secret manager. Keep both out of Git.
-3. Run `node tests/run.ts --setup` once. This creates a private document named
+3. Run `node tests/run.ts --setup` once. This creates a document named
    `Gridfinity regression tests` with a dedicated Feature Studio. Save the
    printed ID as `ONSHAPE_TEST_DOCUMENT` in your environment. If Feature Studio
    creation fails after the ID is printed, add one empty Feature Studio named

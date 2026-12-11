@@ -23,11 +23,12 @@ jobs:
     needs: offline
     if: >-
       vars.ONSHAPE_TEST_DOCUMENT != '' &&
+      github.actor == github.repository_owner &&
+      (vars.ONSHAPE_PUBLIC_TESTS != 'true' || github.event.repository.private == false) &&
       ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
        (github.event_name == 'pull_request' &&
         github.event.pull_request.head.repo.full_name == github.repository &&
-        github.event.pull_request.user.login == github.repository_owner &&
-        github.actor == github.repository_owner))
+        github.event.pull_request.user.login == github.repository_owner))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: onshape-tests
@@ -45,6 +46,7 @@ jobs:
       - run: node tests/run.ts --images
         env:
           GRIDFINITY_BASE: ${{ github.event.pull_request.base.sha || 'HEAD^1' }}
+          ONSHAPE_PUBLIC_TESTS: ${{ vars.ONSHAPE_PUBLIC_TESTS }}
           ONSHAPE_TEST_DOCUMENT: ${{ vars.ONSHAPE_TEST_DOCUMENT }}
           ONSHAPE_ACCESS_KEY: ${{ secrets.ONSHAPE_ACCESS_KEY }}
           ONSHAPE_SECRET_KEY: ${{ secrets.ONSHAPE_SECRET_KEY }}

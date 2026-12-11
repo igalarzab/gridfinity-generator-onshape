@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { compare, defaults, matrix, measurements, testStudio } from './matrix.ts';
 import { decode, openFixture, signedHeaders } from './onshape.ts';
 
+const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
 const source = readFileSync('script.js', 'utf8');
 const documentId = 'a'.repeat(24);
 const workspace = 'b'.repeat(24);
@@ -70,8 +71,9 @@ test('sign the exact method, date, nonce, content type, path and query', () => {
     assert.equal(headers.Authorization, 'On key:HmacSHA256:' + signature);
 });
 
-test('never write to production, a public or unrelated document, or a populated Part Studio', async () => {
+test('reject production, unexpected visibility, unrelated documents and other features', async () => {
     await assert.rejects(openFixture('3cbb7496bf21033c93732426', async () => assert.fail()), /production/);
+    await assert.rejects(openFixture(documentId, async () => doc, true), /dedicated public/);
     for (const target of [{ ...doc, public: true }, { ...doc, name: 'Other' }, doc]) {
         const writes: string[] = [];
         await assert.rejects(openFixture(documentId, async (path, body) => {
@@ -102,7 +104,7 @@ test('simulate uploading both revisions and reusing a single feature for every c
             const values = measurements(matrix[selected - 1]).expected.map(v => v ?? 1);
             return evaluation([run, selected, 1, 20000, ...values]);
         }
-        if (path.includes('/shadedviews?')) return { images: [['YWJj']] };
+        if (path.includes('/shadedviews?')) return { images: [png] };
         assert.ok(path.endsWith(updates ? '/features/featureid/test' : '/features'));
         const { feature } = body as { feature: { namespace: string; parameters: { expression: string }[] } };
         assert.equal(feature.namespace, 'e' + studio + '::m' + microversion);
@@ -115,7 +117,7 @@ test('simulate uploading both revisions and reusing a single feature for every c
         for (const [i, t] of matrix.entries()) {
             const result = await generate(t, i + 1, true);
             assert.deepEqual(compare(t, result.values), []);
-            assert.equal(result.image, 'YWJj');
+            assert.equal(result.image, png);
         }
     }
     assert.equal(uploads, 2);
