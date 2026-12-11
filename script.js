@@ -277,6 +277,51 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
 
 /**
  *
+ * Calculated bin dimensions
+ *
+ */
+
+function baseCalculateOffset() returns ValueWithUnits {
+    return Dims.baseLayer1Height + Dims.baseLayer3Height;
+}
+
+
+function baseCalculateBottomSize(definition is map) returns ValueWithUnits {
+    return definition.unitSize - ((baseCalculateOffset() + Dims.unitSeparator) * 2);
+}
+
+
+function binFootprint(definition is map) returns map {
+    const start = -baseCalculateOffset();
+    const endX = start + (definition.unitSize * definition.columns) - (Dims.unitSeparator * 2);
+    const endY = start + (definition.unitSize * definition.rows) - (Dims.unitSeparator * 2);
+
+    return {
+        'firstCorner': vector(start, start),
+        'secondCorner': vector(endX, endY)
+    };
+}
+
+
+function bodyHollowFootprint(definition is map) returns map {
+    const outer = binFootprint(definition);
+    const wall = definition.bodyWallThickness;
+    const frontWall = definition.fingerSlide ? max(wall, Dims.topStackableLipWidth) : wall;
+
+    return {
+        'firstCorner': outer.firstCorner + vector(wall, frontWall),
+        'secondCorner': outer.secondCorner - vector(wall, wall)
+    };
+}
+
+
+function bodyHeight(definition is map) returns ValueWithUnits {
+    return Dims.unitHeight * (definition.height - 1);
+}
+
+
+/**
+ *
  * Functions to create the base of the bin
  *
  */
@@ -493,23 +538,10 @@ function baseLayer4Sketch(context is Context, definition is map, id is Id, layer
         'sketchPlane' : findFace(context, layer3Extrude.id, Orientation.TOP)
     });
 
-    const initXY = -baseCalculateOffset();
-    const endX = initXY + (definition.unitSize * definition.columns) - (Dims.unitSeparator * 2);
-    const endY = initXY + (definition.unitSize * definition.rows) - (Dims.unitSeparator * 2);
-
-    skRectangle(sketch, 'rectangle', {
-        'firstCorner': vector(initXY, initXY),
-        'secondCorner': vector(endX, endY)
-    });
-
+    skRectangle(sketch, 'rectangle', binFootprint(definition));
     skSolve(sketch);
 
     return { 'id': sketchId, 'region': qSketchRegion(sketchId, false) };
-}
-
-
-function baseCalculateBottomSize(definition is map) {
-    return definition.unitSize - ((Dims.baseLayer1Height + Dims.baseLayer3Height + Dims.unitSeparator) * 2);
 }
 
 
@@ -538,11 +570,6 @@ function baseHoleMinimumCenterDistance(radius is ValueWithUnits, easyRemover is 
 }
 
 
-function baseCalculateOffset() {
-    return Dims.baseLayer1Height + Dims.baseLayer3Height;
-}
-
-
 /**
  *
  * Functions to create the body of the bin
@@ -552,15 +579,16 @@ function baseCalculateOffset() {
 function bodyCreate(context is Context, definition is map, id is Id, base is map) {
     const topFace = findFace(context, base.layer4Id, Orientation.TOP);
 
+    const height = bodyHeight(definition);
     const bodyExtrude = wallExtrude(context, id + 'Body', topFace, {
-        depth: Dims.unitHeight * (definition.height - 1),
+        depth: height,
     });
 
     if (!definition.filled) {
         const sketch = bodyHollowSketch(context, definition, id + 'Body', base);
 
         const hollowExtrude = wallExtrude(context, id + 'Hollow', sketch.region, {
-            depth: Dims.unitHeight * (definition.height - 1),
+            depth: height,
             filletRadius: Dims.bodyInternalFillet,
         });
 
@@ -579,25 +607,7 @@ function bodyHollowSketch(context is Context, definition is map, id is Id, base 
         'sketchPlane' : findFace(context, base.layer4Id, Orientation.TOP)
     });
 
-    const wallThickness = definition.bodyWallThickness;
-    var fingerSlideOffset = 0 * millimeter;
-
-    if (definition.fingerSlide) {
-        fingerSlideOffset = max(0 * millimeter, Dims.topStackableLipWidth - wallThickness);
-    }
-
-    const offset = -baseCalculateOffset();
-
-    const initX = offset + wallThickness;
-    const initY = offset + wallThickness + fingerSlideOffset;
-    const endX  = offset - wallThickness + (definition.unitSize * definition.columns) - (Dims.unitSeparator * 2);
-    const endY  = offset - wallThickness + (definition.unitSize * definition.rows) - (Dims.unitSeparator * 2);
-
-    skRectangle(sketch, 'rectangle', {
-        'firstCorner': vector(initX, initY),
-        'secondCorner': vector(endX, endY)
-    });
-
+    skRectangle(sketch, 'rectangle', bodyHollowFootprint(definition));
     skSolve(sketch);
 
     return { 'id': sketchId, 'region': qSketchRegion(sketchId, false) };
@@ -735,7 +745,7 @@ function labelSketch(context is Context, definition is map, id is Id, base is ma
         )
     });
 
-    var heightToTop = (definition.height - 1) * Dims.unitHeight;
+    var heightToTop = bodyHeight(definition);
 
     if (definition.stackableLip) {
         heightToTop = heightToTop + Dims.topHeight - Dims.topStackableLipHeight;
