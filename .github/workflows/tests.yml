@@ -30,7 +30,7 @@ jobs:
         github.event.pull_request.head.repo.full_name == github.repository &&
         github.event.pull_request.user.login == github.repository_owner))
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 75
     environment:
       name: onshape-tests
       url: ${{ steps.tests.outputs.url }}

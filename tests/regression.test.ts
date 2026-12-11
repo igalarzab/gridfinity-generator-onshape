@@ -93,17 +93,17 @@ test('retry only rate-limited requests within the retry count and time budget', 
     const delays: number[] = [];
     const wait = async (ms: number) => { delays.push(ms); };
     const limited = (seconds: number) => new Response(null, { status: 429, headers: { 'Retry-After': String(seconds) } });
-    const responses = [limited(450), new Response('OK')];
+    const responses = [limited(1800), new Response('OK')];
     assert.equal((await retryRateLimit(async () => responses.shift()!, wait)).status, 200);
-    assert.deepEqual(delays, [450000]);
+    assert.deepEqual(delays, [1800000]);
 
     delays.length = 0;
     assert.equal((await retryRateLimit(async () => new Response(null, { status: 429 }), wait)).status, 429);
     assert.deepEqual(delays, [30000, 60000]);
     delays.length = 0;
-    assert.equal((await retryRateLimit(async () => limited(500), wait)).status, 429);
+    assert.equal((await retryRateLimit(async () => limited(2000), wait)).status, 429);
     assert.equal((await retryRateLimit(async () => new Response(null, { status: 402 }), wait)).status, 402);
-    assert.deepEqual(delays, [500000]);
+    assert.deepEqual(delays, [2000000]);
 });
 
 test('reject production, unexpected visibility, unrelated documents and other features', async () => {

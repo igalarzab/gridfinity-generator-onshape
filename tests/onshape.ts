@@ -20,14 +20,19 @@ export function signedHeaders(url: URL, method: string, access: string, secret: 
 }
 
 export async function retryRateLimit(send: () => Promise<Response>, wait: (ms: number) => Promise<void> = sleep) {
-    let remainingSeconds = 900;
+    let remainingSeconds = 60 * 60;
     for (let attempt = 0; ; attempt++) {
         const response = await send();
-        if (response.status !== 429 || attempt >= 2) return response;
+        if (response.status !== 429) return response;
 
         const header = response.headers.get('Retry-After');
-        const seconds = header && /^\d+$/.test(header) ? Math.max(1, Number(header)) : 30 * (attempt + 1);
-        if (seconds > remainingSeconds) return response;
+        const retryAfter = header && /^\d+$/.test(header) ? Number(header) : undefined;
+        const seconds = Math.max(1, retryAfter ?? 30 * (attempt + 1));
+        if (attempt >= 2 || seconds > remainingSeconds) {
+            const delay = retryAfter === undefined ? 'missing or invalid' : retryAfter + ' seconds';
+            console.warn('Onshape retry limit reached. Retry-After was ' + delay + '.');
+            return response;
+        }
         await response.body?.cancel();
         remainingSeconds -= seconds;
         console.warn('Onshape rate limit reached. Retrying in ' + seconds + ' seconds.');

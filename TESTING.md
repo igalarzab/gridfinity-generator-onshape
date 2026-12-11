@@ -61,8 +61,9 @@ the last candidate case for inspection.
   showed extra outlines in preview. The runner compares 12 corner samples
   with the reference, so an unchanged artifact can still pass.
 - On HTTP 429 the runner waits for Onshape's `Retry-After` delay and retries
-  the rejected request up to twice, with a total wait of at most 15 minutes
-  per request. Other API errors and failed regenerations stop the run. Measurement failures
+  the rejected request up to twice, with a total wait of at most one hour
+  per request. The entire CI job has a 75-minute timeout. Other API errors
+  and failed regenerations stop the run. Measurement failures
   are reported by case and set a nonzero exit code. See
   `test-results/measurements.json` for the two sets of measurements.
 - `--images` also saves paired top or bottom views in

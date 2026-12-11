@@ -15,7 +15,7 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
-- The live runner now retries rate-limited Onshape requests without restarting the test matrix.
+- The live runner now waits up to an hour per rate-limited Onshape request and resumes the same test case without restarting the matrix.
 
 ### Documentation
 
