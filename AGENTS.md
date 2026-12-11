@@ -21,7 +21,7 @@
 
 ## Testing and Onshape
 
-- Run `node --test tests/*.test.ts` with Node.js 24 and `git diff --check`. Add regression cases for geometry changes. Offline tests simulate Onshape. Verify live regeneration separately using the workflow in `TESTING.md`.
+- Run `node --test tests/*.test.ts` with Node.js 24 and `git diff --check`. Add regression cases for geometry changes. Offline tests simulate Onshape. Keep the full geometry suite manual for releases and significant changes as described in `TESTING.md`.
 - Use only the dedicated `Gridfinity Generator Tests` document. Never modify production or Demo Bin for testing. Never create Onshape versions.
 - The test document is public. Only upload trusted, public code. Keep credentials out of Git, logs, reports and PR descriptions.
 - Give each trusted PR its own editable Bin and Generator tabs. Reuse that PR's tabs on updates. Never reuse another PR's tabs or hand out the shared regression tab as a preview.
@@ -30,4 +30,4 @@
 ## Pull requests
 
 - Open PRs ready for review unless the user explicitly requests a draft. Never credit AI tools in commits or PRs.
-- Describe interface changes, verification results and any remaining manual checks. Check the required `offline` and `onshape` jobs on the latest commit. Distinguish skipped jobs from successful live tests.
+- Describe interface changes, verification results and any remaining manual checks. Check the required `offline` job and the optional `preview` job on the latest commit. Report full geometry results separately and distinguish skipped jobs from successful tests.

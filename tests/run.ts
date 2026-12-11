@@ -1,8 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { casesFor, matrix, compare, measurements } from './matrix.ts';
 import { openFixture, request, setup } from './onshape.ts';
-import { publishPreview } from './preview.ts';
 
 type Result = { values: number[]; image?: string };
 
@@ -36,15 +35,6 @@ async function run() {
     const candidate = readFileSync('script.js', 'utf8');
     if (casesFor(candidate).length !== matrix.length) throw new Error('Candidate lacks magnet placement support.');
     const upload = await openFixture(documentId, request, isPublic);
-    const pr = process.env.GRIDFINITY_PR;
-    if (pr) {
-        const url = await publishPreview(documentId, isPublic, pr, candidate);
-        console.log('Onshape preview ' + url);
-        if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'url=' + url + '\n');
-        if (process.env.GITHUB_STEP_SUMMARY) {
-            appendFileSync(process.env.GITHUB_STEP_SUMMARY, '[Test PR #' + pr + ' in Onshape](' + url + ')\n');
-        }
-    }
     const changed = base !== candidate;
     console.log(changed ? 'Measuring reference ' + ref : 'Source matches ' + ref + ', running absolute checks only');
     const baseline = changed ? await measure(upload, base, images) : undefined;

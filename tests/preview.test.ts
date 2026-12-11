@@ -18,7 +18,9 @@ test('each PR gets a stable editable bin linked to its own Feature Studio', asyn
     type Feature = { featureType: string; namespace: string; featureId: string; parameters: { parameterId: string; value: string }[] };
     const features = new Map<string, Feature>();
     const writes: string[] = [];
+    let calls = 0;
     const call: Api = async (path, body) => {
+        calls++;
         if (body) writes.push(path);
         if (path === '/documents/' + documentId) return doc;
         if (path === '/documents' + root + '/elements') return tabs;
@@ -41,12 +43,15 @@ test('each PR gets a stable editable bin linked to its own Feature Studio', asyn
     };
     const preview = (pr: string) => publishPreview(documentId, true, pr, source, call);
     const first = await preview('11');
+    assert.equal(calls, 8);
     const second = await preview('12');
     assert.notEqual(first, second);
     assert.equal(first, 'https://cad.onshape.com/documents/' + documentId + '/w/' + workspace + '/e/' + tabs[2].id);
     assert.equal(new Set([...features.values()].map(f => f.namespace)).size, 2);
     writes.length = 0;
+    calls = 0;
     assert.equal(await preview('11'), first);
+    assert.equal(calls, 6);
     await openFixture(documentId, call, true);
     assert.deepEqual(writes, [
         '/featurestudios' + root + '/e/' + tabs[3].id,

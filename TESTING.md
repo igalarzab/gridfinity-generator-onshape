@@ -9,8 +9,9 @@ node --test tests/*.test.ts
 ```
 
 This checks the test inputs, generated source, request signing, document guards
-and failure handling with simulated API responses. Only the live run below
-builds geometry in Onshape.
+and failure handling with simulated API responses. It uses no Onshape API calls.
+The editable preview regenerates one example. The manual suite measures geometry
+across the regression matrix.
 
 ### One-time setup
 
@@ -32,7 +33,7 @@ the runner before upload.
    creation fails after the ID is printed, add one empty Feature Studio named
    `Gridfinity test generator` to that document instead of repeating setup.
 
-### Live run
+### Manual geometry tests
 
 ```sh
 node tests/run.ts
@@ -70,8 +71,7 @@ candidate case for inspection.
   `test-results/measurements.json` for the two sets of measurements.
 - `--images` also saves paired top or bottom views in
   `test-results/comparison.html` for visual review. There is no pixel threshold.
-  A full run uses 87 API requests, or 127 with images. Refreshing a PR preview
-  adds 6 requests, plus 2 on first creation. References from before
+  A full run uses 87 API requests, or 127 with images. References from before
   Magnet Placement run cases A-Q. Cases R-T still check the candidate against
   the expected pocket and screw positions. If both scripts match,
   only the candidate is built, using 45 requests or 65 with images. This skips
@@ -84,17 +84,25 @@ downstream sketch references.
 
 ### GitHub Actions
 
-The [workflow](.github/workflows/tests.yml) runs offline checks on every PR.
+The [workflow](.github/workflows/tests.yml) runs `offline` on every PR. It is
+the only required check on `main`. The optional `preview` job runs automatically
+after `offline` passes for same-repository PRs authored and triggered by the
+repository owner. A preview failure does not block merging.
+
+Before a release or a significant change, the owner can run the full suite
+from **Actions > Gridfinity tests > Run workflow**. Choose `main` and enter
+a reference revision, such as the last release tag. The default `HEAD^1`
+compares main with its first parent. Download the `gridfinity-regression`
+artifact for the report. To test an unmerged branch, use the local commands
+above with `GRIDFINITY_BASE=origin/main`. Manual runs use the shared regression
+tabs and leave all PR previews alone.
+
 To enable live checks, create an `onshape-tests` GitHub environment, store
 the two API keys as environment secrets using the names above, and set
 `ONSHAPE_TEST_DOCUMENT` as a repository Actions variable. Use environment
 review protection if other people can edit workflows or push to your branches.
-Only approve code you trust with the account's credentials.
-
-Live runs are serialized. They run for same-repository PRs authored and
-triggered by the repository owner against the PR base commit, or by manual
-dispatch on main against its first parent. Download the `gridfinity-regression`
-artifact for the report. Leave the repository variable unset for offline-only CI.
+Only approve code you trust with the account's credentials. Leave the
+repository document variable unset for offline-only CI.
 
 ### Editable PR previews
 
@@ -106,9 +114,11 @@ when handing the PR back for testing. Open the link and double-click
 The runner reserves two tabs in the test document per PR, named
 `PR 11 - Bin` and `PR 11 - Generator` for PR #11, for example. It refreshes
 only that PR's preview on each run and resets the bin settings. Keep the
-tab names intact. Copy the bin elsewhere to keep edits. Other previews and
-the shared regression tabs are separate. Main and local runs leave previews
-alone unless you explicitly set `GRIDFINITY_PR` to a PR number.
+tab names intact. Copy the bin elsewhere to keep edits. Preview creation uses
+8 API requests and each refresh uses 6, excluding retries. Updates to the
+same PR run serially. To refresh a trusted PR locally, run
+`GRIDFINITY_PR=11 node tests/preview.ts` with the correct PR number and
+the matching branch checked out.
 
 ## Manual checks
 

@@ -7,7 +7,7 @@ All notable changes to this project are documented in this file.
 ### Added
 
 - Added `Magnet Placement` under `Add Magnets`. Choose `Perimeter Cells` or `Outer Corners` to use fewer magnets. The default `All Cells` preserves the old layout. Screw placement stays the same.
-- Added offline tests, live Onshape geometry checks and visual comparison reports. Each trusted PR gets its own editable Onshape preview.
+- Added required offline tests and automatic, optional Onshape previews for trusted PRs. Run the full geometry checks and visual comparison manually before releases or significant changes.
 
 ### Changed
 

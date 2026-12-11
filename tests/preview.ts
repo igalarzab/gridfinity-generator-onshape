@@ -1,3 +1,4 @@
+import { appendFileSync, readFileSync } from 'node:fs';
 import { defaults, enums, generatorSource } from './matrix.ts';
 import { id, request, testDocument, type Api } from './onshape.ts';
 
@@ -56,4 +57,15 @@ export async function publishPreview(documentId: string, isPublic: boolean, pr: 
         throw new Error('PR preview failed to regenerate. Check the preview Feature Studio notices.');
     }
     return 'https://cad.onshape.com/documents/' + documentId + '/w/' + workspace + '/e/' + part;
+}
+
+if (import.meta.main) {
+    const { GRIDFINITY_PR: pr, ONSHAPE_TEST_DOCUMENT: documentId, ONSHAPE_PUBLIC_TESTS } = process.env;
+    if (!documentId || !pr) throw new Error('Set ONSHAPE_TEST_DOCUMENT and GRIDFINITY_PR for an editable preview.');
+    const url = await publishPreview(documentId, ONSHAPE_PUBLIC_TESTS === 'true', pr, readFileSync('script.js', 'utf8'));
+    console.log('Onshape preview ' + url);
+    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'url=' + url + '\n');
+    if (process.env.GITHUB_STEP_SUMMARY) {
+        appendFileSync(process.env.GITHUB_STEP_SUMMARY, '[Test PR #' + pr + ' in Onshape](' + url + ')\n');
+    }
 }
