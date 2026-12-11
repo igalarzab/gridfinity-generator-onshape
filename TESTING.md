@@ -1,5 +1,89 @@
 # Gridfinity bin regression matrix
 
+## Automated checks
+
+Use Node.js 24 from the repository root. No package install is required.
+
+```sh
+node --test tests/*.test.ts
+```
+
+This checks the test inputs, generated source, request signing, document guards
+and failure handling with simulated API responses. Only the live run below
+builds geometry in Onshape.
+
+### One-time setup
+
+1. Use a test account with access to private documents and only the documents
+   needed for testing. Create an [Onshape API key](https://onshape-public.github.io/docs/auth/apikeys/)
+   on `cad.onshape.com` with document read and write access. Keys act with the
+   account's permissions. The runner's document checks do not restrict the key.
+2. Expose `ONSHAPE_ACCESS_KEY` and `ONSHAPE_SECRET_KEY` through your shell or
+   secret manager. Keep both out of Git.
+3. Run `node tests/run.ts --setup` once. This creates a private document named
+   `Gridfinity regression tests` with a dedicated Feature Studio. Save the
+   printed ID as `ONSHAPE_TEST_DOCUMENT` in your environment. If Feature Studio
+   creation fails after the ID is printed, add one empty Feature Studio named
+   `Gridfinity test generator` to that document instead of repeating setup.
+
+### Live run
+
+```sh
+node tests/run.ts
+GRIDFINITY_BASE=origin/main node tests/run.ts --images
+```
+
+The runner overwrites the dedicated Feature Studio and one test feature in its
+Part Studio. Keep those tabs exclusively for the runner. Do not run locally
+while CI is using the same document. Changes appear in workspace history.
+The runner creates no named Onshape versions or branches and rejects the
+production document ID.
+
+Each run loads `script.js` from the reference Git revision (default
+`origin/main`) and then from the working directory. The test copy omits the
+document-local icon and adds a wrapper that calls the real `gridfinityBin`
+with the inputs in [cases.json](tests/cases.json). A run ID and case number
+check that Onshape evaluated the requested code. The Part Studio retains
+the last candidate case for inspection.
+
+- Geometry checks require one solid, centered bounds, Z origin, a positive
+  volume and agreement with the reference volume within 0.01 mm³.
+- [FeatureScript measurements](tests/geometry.fs) use rays at known points to
+  check the floor, label surface, wall positions, slide, filled top and
+  expected bores. Length tolerance is 0.01 mm. These are sample points.
+- Case P adds a 1x1x2 bin with a 10 mm rounded slide. Its front corners
+  showed extra outlines in preview. The runner compares 12 corner samples
+  with the reference, so an unchanged artifact can still pass.
+- A failed regeneration or API request stops the run. Measurement failures
+  are reported by case and set a nonzero exit code. See
+  `test-results/measurements.json` for the two sets of measurements.
+- `--images` also saves paired top or bottom views in
+  `test-results/comparison.html` for visual review. There is no pixel threshold.
+  A full run uses 71 API requests, or 103 with images. If both scripts match,
+  only the candidate is built, using 37 requests or 53 with images. This skips
+  volume and corner comparisons. Check the [annual API limits](https://onshape-public.github.io/docs/auth/limits/)
+  before enabling CI.
+
+Review intentional geometry changes against a known-good reference.
+Use the manual checks below for detailed profiles, full sections and
+downstream sketch references.
+
+### GitHub Actions
+
+The [workflow](.github/workflows/tests.yml) runs offline checks on every PR.
+To enable live checks, create an `onshape-tests` GitHub environment, store
+the two API keys as environment secrets using the names above, and set
+`ONSHAPE_TEST_DOCUMENT` as a repository Actions variable. Use environment
+review protection if other people can edit workflows or push to your branches.
+Only approve code you trust with the account's credentials.
+
+Live runs are serialized. They run for same-repository PRs authored and
+triggered by the repository owner against the PR base commit, or by manual
+dispatch on main against its first parent. Download the `gridfinity-regression`
+artifact for the report. Leave the repository variable unset for offline-only CI.
+
+## Manual checks
+
 Run these cases in an empty Onshape Part Studio with the candidate FeatureScript.
 Start each case from the settings below. Onshape remembers some values between bins.
 

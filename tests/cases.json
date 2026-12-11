@@ -1,0 +1,18 @@
+[
+  { "id": "A", "name": "Minimum height with label enabled", "params": { "height": 2, "label": true }, "size": [41.5, 41.5, 18.4] },
+  { "id": "B", "name": "Lipless label", "params": { "columns": 3, "height": 3, "stackableLip": false, "label": true, "labelWidth": 8, "labelOffset": 1 }, "size": [125.5, 41.5, 21], "labelZ": 20 },
+  { "id": "C", "name": "Rounded lip and slide", "params": { "rows": 2, "lipShape": "ROUNDED", "label": true, "fingerSlide": true }, "size": [41.5, 83.5, 46.4], "labelZ": 40.1 },
+  { "id": "D", "name": "Thick walls and chamfer", "params": { "rows": 2, "columns": 3, "height": 4, "unitSize": 35, "bodyWallThickness": 3, "fingerSlide": true, "fingerSlideHeight": 5, "fingerSlideType": "CHAMFER" }, "size": [104.5, 69.5, 32.4] },
+  { "id": "E", "name": "Custom pitch without lip", "params": { "rows": 2, "columns": 3, "height": 4, "unitSize": 35, "stackableLip": false }, "size": [104.5, 69.5, 28] },
+  { "id": "F", "name": "Fill until lip", "params": { "filled": true }, "size": [41.5, 41.5, 46.4], "centerZ": 42 },
+  { "id": "G", "name": "Fill without lip", "params": { "filled": true, "stackableLip": false }, "size": [41.5, 41.5, 42], "centerZ": 42 },
+  { "id": "H", "name": "Complete fill", "params": { "filled": true, "fillType": "COMPLETE" }, "size": [41.5, 41.5, 46.4], "centerZ": 46.4 },
+  { "id": "I", "name": "Magnet removers", "params": { "magnets": true, "baseMagnetEasyRemover": true }, "size": [41.5, 41.5, 46.4], "holes": "magnets" },
+  { "id": "J", "name": "24 screw bores", "params": { "rows": 2, "columns": 3, "screws": true }, "size": [125.5, 83.5, 46.4], "holes": "screws" },
+  { "id": "K", "name": "Concentric bores with lead-in", "params": { "magnets": true, "screws": true, "baseMagnetLeadIn": true }, "size": [41.5, 41.5, 46.4], "holes": "both", "chamfer": 0.2 },
+  { "id": "L", "name": "Capped lead-in", "params": { "magnets": true, "baseMagnetDiameter": 4, "baseMagnetLeadIn": true, "baseMagnetLeadInSize": 2 }, "size": [41.5, 41.5, 46.4], "holes": "magnets", "chamfer": 1 },
+  { "id": "M", "name": "Removers prevent pockets", "params": { "unitSize": 23.5, "magnets": true, "screws": true, "baseMagnetEasyRemover": true }, "size": [23, 23, 46.4], "holes": "screws" },
+  { "id": "N", "name": "Narrow base without removers", "params": { "unitSize": 23.5, "magnets": true, "screws": true }, "size": [23, 23, 46.4], "holes": "both" },
+  { "id": "O", "name": "Minimum pitch skips both patterns", "params": { "unitSize": 12, "magnets": true, "screws": true }, "size": [11.5, 11.5, 46.4], "holes": "none" },
+  { "id": "P", "name": "2U rounded slide corner check", "params": { "height": 2, "fingerSlide": true, "label": true }, "size": [41.5, 41.5, 18.4] }
+]

@@ -1,0 +1,56 @@
+name: Gridfinity tests
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test tests/*.test.ts
+
+  onshape:
+    needs: offline
+    if: >-
+      vars.ONSHAPE_TEST_DOCUMENT != '' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+       (github.event_name == 'pull_request' &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        github.event.pull_request.user.login == github.repository_owner &&
+        github.actor == github.repository_owner))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: onshape-tests
+    concurrency:
+      group: gridfinity-onshape
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node tests/run.ts --images
+        env:
+          GRIDFINITY_BASE: ${{ github.event.pull_request.base.sha || 'HEAD^1' }}
+          ONSHAPE_TEST_DOCUMENT: ${{ vars.ONSHAPE_TEST_DOCUMENT }}
+          ONSHAPE_ACCESS_KEY: ${{ secrets.ONSHAPE_ACCESS_KEY }}
+          ONSHAPE_SECRET_KEY: ${{ secrets.ONSHAPE_SECRET_KEY }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gridfinity-regression
+          path: test-results/
+          if-no-files-found: ignore
