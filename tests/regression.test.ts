@@ -12,7 +12,7 @@ const workspace = 'b'.repeat(24);
 const studio = 'c'.repeat(24);
 const part = 'd'.repeat(24);
 const microversion = 'e'.repeat(24);
-const doc = { id: documentId, defaultWorkspace: { id: workspace }, name: 'Gridfinity regression tests', public: false };
+const doc = { id: documentId, defaultWorkspace: { id: workspace }, name: 'Gridfinity Generator Tests', public: false };
 const tabs = [
     { id: studio, elementType: 'FEATURESTUDIO', name: 'Gridfinity test generator', microversionId: microversion },
     { id: part, elementType: 'PARTSTUDIO' },

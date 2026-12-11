@@ -1,7 +1,7 @@
 import { createHmac, randomBytes, randomInt } from 'node:crypto';
 import { measurements, testStudio, type Case } from './matrix.ts';
 
-const documentName = 'Gridfinity regression tests';
+const documentName = 'Gridfinity Generator Tests';
 const studioName = 'Gridfinity test generator';
 const production = '3cbb7496bf21033c93732426';
 const api = 'https://cad.onshape.com/api/v17';

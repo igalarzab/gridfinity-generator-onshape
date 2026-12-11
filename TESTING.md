@@ -27,7 +27,7 @@ the runner before upload.
 2. Expose `ONSHAPE_ACCESS_KEY` and `ONSHAPE_SECRET_KEY` through your shell or
    secret manager. Keep both out of Git.
 3. Run `node tests/run.ts --setup` once. This creates a document named
-   `Gridfinity regression tests` with a dedicated Feature Studio. Save the
+   `Gridfinity Generator Tests` with a dedicated Feature Studio. Save the
    printed ID as `ONSHAPE_TEST_DOCUMENT` in your environment. If Feature Studio
    creation fails after the ID is printed, add one empty Feature Studio named
    `Gridfinity test generator` to that document instead of repeating setup.
