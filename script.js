@@ -307,66 +307,21 @@ function baseCreate(context is Context, definition is map, id is Id) {
         layer3Extrude,
     ]);
 
-    // Create the magnet holes if needed
     if (definition.magnets) {
-        const magnetRadius = definition.baseMagnetDiameter / 2;
-        const enoughSizeForMagnets = baseHasEnoughSizeForHoles(
-            definition,
-            magnetRadius,
-            definition.baseMagnetEasyRemover
-        );
-
-        if (enoughSizeForMagnets) {
-            const magnetHolesSketch = baseHolesSketch(
-                context,
-                definition,
-                id + 'Magnets',
-                basePart,
-                magnetRadius,
-                definition.baseMagnetEasyRemover
-            );
-
-            const magnets = wallExtrude(context, id + 'MagnetsExtrude', magnetHolesSketch.region, {
-                depth: definition.baseMagnetDepth,
-            });
-
-            const magnetsHoleId = id + 'MagnetsHole';
-            subtractParts(context, magnetsHoleId, basePart.id, [magnets.id]);
-
-            if (definition.baseMagnetLeadIn) {
-                baseCreateMagnetLeadIn(context, id, basePart, magnetsHoleId, magnetRadius, definition.baseMagnetLeadInSize);
-            }
-
-            removeBodies(context, id + 'DeleteMagnetsSketch', [magnetHolesSketch.id]);
-        }
+        baseCreateHoles(context, definition, id, basePart, 'Magnets', {
+            diameter: definition.baseMagnetDiameter,
+            depth: definition.baseMagnetDepth,
+            easyRemover: definition.baseMagnetEasyRemover,
+            leadInSize: definition.baseMagnetLeadIn ? definition.baseMagnetLeadInSize : undefined,
+        });
     }
 
-    // Create the screw holes if needed
     if (definition.screws) {
-        const screwRadius = definition.baseScrewDiameter / 2;
-        const enoughSizeForScrews = baseHasEnoughSizeForHoles(
-            definition,
-            screwRadius,
-            false
-        );
-
-        if (enoughSizeForScrews) {
-            const screwHolesSketch = baseHolesSketch(
-                context,
-                definition,
-                id + 'Screws',
-                basePart,
-                screwRadius,
-                false
-            );
-
-            const screws = wallExtrude(context, id + 'ScrewsExtrude', screwHolesSketch.region, {
-                depth: definition.baseScrewDepth,
-            });
-
-            subtractParts(context, id + 'ScrewsHole', basePart.id, [screws.id]);
-            removeBodies(context, id + 'DeleteScrewsSketch', [screwHolesSketch.id]);
-        }
+        baseCreateHoles(context, definition, id, basePart, 'Screws', {
+            diameter: definition.baseScrewDiameter,
+            depth: definition.baseScrewDepth,
+            easyRemover: false,
+        });
     }
 
     // Replicate the base for rows * columns
@@ -432,6 +387,28 @@ function baseSketch(context is Context, definition is map, id is Id) {
     skSolve(sketch);
 
     return { 'id': sketchId, 'region': qSketchRegion(sketchId, false) };
+}
+
+
+function baseCreateHoles(context is Context, definition is map, id is Id, base is map, name is string, config is map) {
+    const radius = config.diameter / 2;
+    if (!baseHasEnoughSizeForHoles(definition, radius, config.easyRemover)) {
+        return;
+    }
+
+    const sketch = baseHolesSketch(context, definition, id + name, base, radius, config.easyRemover);
+    const holes = wallExtrude(context, id + (name ~ 'Extrude'), sketch.region, {
+        depth: config.depth,
+    });
+
+    const holeId = id + (name ~ 'Hole');
+    subtractParts(context, holeId, base.id, [holes.id]);
+
+    if (config.leadInSize != undefined) {
+        baseCreateMagnetLeadIn(context, id, base, holeId, radius, config.leadInSize);
+    }
+
+    removeBodies(context, id + ('Delete' ~ name ~ 'Sketch'), [sketch.id]);
 }
 
 
