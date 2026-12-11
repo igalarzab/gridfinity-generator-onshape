@@ -60,7 +60,9 @@ the last candidate case for inspection.
 - Case P adds a 1x1x2 bin with a 10 mm rounded slide. Its front corners
   showed extra outlines in preview. The runner compares 12 corner samples
   with the reference, so an unchanged artifact can still pass.
-- A failed regeneration or API request stops the run. Measurement failures
+- On HTTP 429 the runner waits for Onshape's `Retry-After` delay and retries
+  the rejected request up to twice, with a total wait of at most 15 minutes
+  per request. Other API errors and failed regenerations stop the run. Measurement failures
   are reported by case and set a nonzero exit code. See
   `test-results/measurements.json` for the two sets of measurements.
 - `--images` also saves paired top or bottom views in

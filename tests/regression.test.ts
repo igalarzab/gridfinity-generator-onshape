@@ -3,7 +3,7 @@ import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { casesFor, compare, defaults, matrix, measurements, testStudio } from './matrix.ts';
-import { decode, openFixture, signedHeaders } from './onshape.ts';
+import { decode, openFixture, retryRateLimit, signedHeaders } from './onshape.ts';
 
 const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
 const source = readFileSync('script.js', 'utf8');
@@ -87,6 +87,23 @@ test('sign the exact method, date, nonce, content type, path and query', () => {
     const text = ['get', headers['On-Nonce'], headers.Date.toLowerCase(), 'application/json', '/api/v17/test', 'viewmatrix=top', ''].join('\n');
     const signature = createHmac('sha256', 'secret').update(text).digest('base64');
     assert.equal(headers.Authorization, 'On key:HmacSHA256:' + signature);
+});
+
+test('retry only rate-limited requests within the retry count and time budget', async () => {
+    const delays: number[] = [];
+    const wait = async (ms: number) => { delays.push(ms); };
+    const limited = (seconds: number) => new Response(null, { status: 429, headers: { 'Retry-After': String(seconds) } });
+    const responses = [limited(450), new Response('OK')];
+    assert.equal((await retryRateLimit(async () => responses.shift()!, wait)).status, 200);
+    assert.deepEqual(delays, [450000]);
+
+    delays.length = 0;
+    assert.equal((await retryRateLimit(async () => new Response(null, { status: 429 }), wait)).status, 429);
+    assert.deepEqual(delays, [30000, 60000]);
+    delays.length = 0;
+    assert.equal((await retryRateLimit(async () => limited(500), wait)).status, 429);
+    assert.equal((await retryRateLimit(async () => new Response(null, { status: 402 }), wait)).status, 402);
+    assert.deepEqual(delays, [500000]);
 });
 
 test('reject production, unexpected visibility, unrelated documents and other features', async () => {

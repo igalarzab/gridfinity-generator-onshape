@@ -1,4 +1,5 @@
 import { createHmac, randomBytes, randomInt } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { measurements, testStudio, type Case } from './matrix.ts';
 
 const documentName = 'Gridfinity Generator Tests';
@@ -18,15 +19,31 @@ export function signedHeaders(url: URL, method: string, access: string, secret: 
     };
 }
 
+export async function retryRateLimit(send: () => Promise<Response>, wait: (ms: number) => Promise<void> = sleep) {
+    let remainingSeconds = 900;
+    for (let attempt = 0; ; attempt++) {
+        const response = await send();
+        if (response.status !== 429 || attempt >= 2) return response;
+
+        const header = response.headers.get('Retry-After');
+        const seconds = header && /^\d+$/.test(header) ? Math.max(1, Number(header)) : 30 * (attempt + 1);
+        if (seconds > remainingSeconds) return response;
+        await response.body?.cancel();
+        remainingSeconds -= seconds;
+        console.warn('Onshape rate limit reached. Retrying in ' + seconds + ' seconds.');
+        await wait(seconds * 1000);
+    }
+}
+
 export async function request(path: string, body?: object) {
     const { ONSHAPE_ACCESS_KEY: access, ONSHAPE_SECRET_KEY: secret } = process.env;
     if (!access || !secret) throw new Error('Set ONSHAPE_ACCESS_KEY and ONSHAPE_SECRET_KEY. See TESTING.md.');
     const url = new URL(api + path);
     const method = body ? 'POST' : 'GET';
-    const response = await fetch(url, {
+    const response = await retryRateLimit(() => fetch(url, {
         method, headers: signedHeaders(url, method, access, secret),
         body: JSON.stringify(body), redirect: 'error', signal: AbortSignal.timeout(60000),
-    });
+    }));
     if (!response.ok) {
         const { message } = await response.json().catch(() => ({}));
         throw new Error(method + ' ' + path + ' returned ' + response.status + ' ' + (message || response.statusText));
