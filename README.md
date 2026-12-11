@@ -17,3 +17,6 @@ the bins or fill them to the top so you can cut shapes into them.
 ## Installation
 You can install the feature from the Onshape script page (follow the PDF instructions there):
 https://cad.onshape.com/documents/3cbb7496bf21033c93732426/w/d2bf330d898a189967c4abb8/e/e6091b94a1bc548266623bd3
+
+## Testing
+Run the [Onshape regression matrix](TESTING.md) after changing the generator.
