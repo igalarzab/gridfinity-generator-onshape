@@ -19,7 +19,7 @@ const tabs = [
 ];
 
 function evaluation(values: number[]) {
-    return { result: { value: values.map(value => ({ btType: 'BTFSValueNumber-772', value })) } };
+    return [{ variables: [{ name: 'gridfinityMeasurements', value: JSON.stringify(values) }] }];
 }
 
 test('all case definitions use actual generator inputs and the test source is self-contained', () => {
@@ -27,8 +27,8 @@ test('all case definitions use actual generator inputs and the test source is se
     for (const key of Object.keys(defaults)) assert.ok(source.includes('definition.' + key), key);
     for (const t of matrix) {
         for (const key of Object.keys(t.params)) assert.ok(source.includes('definition.' + key), key);
-        const { script, expected } = measurements(t);
-        assert.ok(!script.includes('PROBES'));
+        const { rays, expected } = measurements(t);
+        assert.equal(rays.length + 6, expected.length);
         assert.equal(expected.length, new Set(measurements(t).names).size);
         const valid = [14500, ...expected.map(v => v ?? 1)];
         assert.deepEqual(compare(t, valid, valid), []);
@@ -38,7 +38,9 @@ test('all case definitions use actual generator inputs and the test source is se
     assert.match(fs, /"fingerSlideType" : FingerSlideType.CHAMFER/);
     assert.match(fs, /"unitSize" : 23.5 \* millimeter/);
     assert.match(fs, /gridfinityBin\(context, id \+ "bin"/);
-    assert.match(fs, /"gridfinityRun", 123/);
+    assert.match(fs, /measureBin\(context, 123, definition.caseNumber/);
+    assert.match(fs, /setVariable\(context, "gridfinityMeasurements"/);
+    assert.ok(fs.includes(JSON.stringify(matrix.map(t => measurements(t).rays))));
 });
 
 test('old references keep all-cell coverage without the new placement enum', () => {
@@ -78,8 +80,12 @@ test('evaluation refuses stale or failed regeneration', () => {
     assert.throws(() => decode(evaluation([88, 1, 1]), 87, 1), /Stale/);
     assert.throws(() => decode(evaluation([87, 2, 1]), 87, 1), /Stale/);
     assert.throws(() => decode(evaluation([87, 1, 2]), 87, 1), /one solid/);
-    assert.throws(() => decode({ notices: [{ level: 'ERROR', message: 'No geometry' }] }, 87, 1), /No geometry/);
-    assert.throws(() => decode({}, 87, 1), /Missing/);
+    assert.throws(() => decode([], 87, 1), /Expected one/);
+    assert.throws(() => decode(evaluation([87, 1, 1, NaN]), 87, 1), /Invalid geometry/);
+    const tables = evaluation([87, 1, 1, 42]);
+    assert.throws(() => decode([...tables, ...tables], 87, 1), /Expected one/);
+    tables[0].variables[0].value = JSON.stringify(tables[0].variables[0].value);
+    assert.deepEqual(decode(tables, 87, 1), [42]);
 });
 
 test('sign the exact method, date, nonce, content type, path and query', () => {
@@ -131,11 +137,12 @@ test('simulate uploading both revisions and reusing a single feature for every c
         if (path.endsWith('/elements')) return tabs;
         if (!body && path.endsWith('/features')) return { features: [] };
         if (path.endsWith('/e/' + studio)) {
-            run = Number((body as { contents: string }).contents.match(/"gridfinityRun", (\d+)/)![1]);
+            run = Number((body as { contents: string }).contents.match(/measureBin\(context, (\d+),/)![1]);
             uploads++;
             return {};
         }
-        if (path.endsWith('/featurescript')) {
+        if (path === '/variables/d/' + documentId + '/w/' + workspace + '/e/' + part + '/variables?includeValuesAndReferencedVariables=true') {
+            assert.equal(body, undefined);
             const values = measurements(matrix[selected - 1]).expected.map(v => v ?? 1);
             return evaluation([run, selected, 1, 20000, ...values]);
         }

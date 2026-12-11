@@ -55,7 +55,10 @@ export function generatorSource(source: string) {
 }
 
 export function testStudio(source: string, run: number) {
+    const cases = casesFor(source);
+    const probes = cases.map(test => measurements(test).rays);
     return generatorSource(source) + `
+${geometry}
 annotation { "Feature Type Name" : "Gridfinity regression" }
 export const gridfinityRegression = defineFeature(function(context is Context, id is Id, definition is map)
     precondition {
@@ -63,10 +66,11 @@ export const gridfinityRegression = defineFeature(function(context is Context, i
         isInteger(definition.caseNumber, POSITIVE_COUNT_BOUNDS);
     }
     {
-        const cases = [${casesFor(source).map(definition).join(',\n')}];
+        const cases = [${cases.map(definition).join(',\n')}];
         gridfinityBin(context, id + "bin", cases[definition.caseNumber - 1]);
-        setVariable(context, "gridfinityRun", ${run});
-        setVariable(context, "gridfinityCase", definition.caseNumber);
+        const probes = ${JSON.stringify(probes)};
+        const results = measureBin(context, ${run}, definition.caseNumber, probes[definition.caseNumber - 1]);
+        setVariable(context, "gridfinityMeasurements", "[" ~ join(results, ",") ~ "]");
     }
 );
 `;
@@ -149,7 +153,7 @@ export function measurements(test: Case) {
     }
     if (test.holes) hardware(test, probes);
     return {
-        script: geometry.replace('PROBES', JSON.stringify(probes.map(p => p.ray))),
+        rays: probes.map(p => p.ray),
         names: ['min X', 'min Y', 'min Z', 'max X', 'max Y', 'max Z', ...probes.map(p => p.name)],
         expected: [-width / 2, -depth / 2, 0, width / 2, depth / 2, height, ...probes.map(p => p.expected)],
     };

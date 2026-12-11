@@ -48,9 +48,11 @@ production document ID.
 Each run loads `script.js` from the reference Git revision (default
 `origin/main`) and then from the working directory. The test copy omits the
 document-local icon and adds a wrapper that calls the real `gridfinityBin`
-with the inputs in [cases.json](tests/cases.json). A run ID and case number
-check that Onshape evaluated the requested code. The Part Studio retains
-the last candidate case for inspection.
+with the inputs in [cases.json](tests/cases.json). The wrapper measures the bin
+during regeneration and stores the results in the Part Studio variable
+`gridfinityMeasurements`. The runner reads that variable and verifies the run ID
+and case number before comparing results. The Part Studio retains the last
+candidate case for inspection.
 
 - Geometry checks require one solid, centered bounds, Z origin, a positive
   volume and agreement with the reference volume within 0.01 mm³.
@@ -68,7 +70,8 @@ the last candidate case for inspection.
   `test-results/measurements.json` for the two sets of measurements.
 - `--images` also saves paired top or bottom views in
   `test-results/comparison.html` for visual review. There is no pixel threshold.
-  A full run uses 87 API requests, or 127 with images. References from before
+  A full run uses 87 API requests, or 127 with images. Refreshing a PR preview
+  adds 6 requests, plus 2 on first creation. References from before
   Magnet Placement run cases A-Q. Cases R-T still check the candidate against
   the expected pocket and screw positions. If both scripts match,
   only the candidate is built, using 45 requests or 65 with images. This skips

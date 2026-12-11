@@ -1,6 +1,6 @@
 import { createHmac, randomBytes, randomInt } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { measurements, testStudio, type Case } from './matrix.ts';
+import { testStudio, type Case } from './matrix.ts';
 
 const documentName = 'Gridfinity Generator Tests';
 const studioName = 'Gridfinity test generator';
@@ -98,7 +98,8 @@ export async function openFixture(documentId: string, call: Api = request, isPub
     if (parts.length !== 1 || studios.length !== 1 || studios[0].name !== studioName) {
         throw new Error('Expected one Part Studio and one Feature Studio named ' + studioName);
     }
-    const part = '/partstudios' + root + '/e/' + id(parts[0].id);
+    const element = root + '/e/' + id(parts[0].id);
+    const part = '/partstudios' + element;
     const studio = id(studios[0].id);
     const { features } = await call(part + '/features');
     if (features.length > 1 || (features.length && features[0].featureType !== 'gridfinityRegression')) {
@@ -125,8 +126,8 @@ export async function openFixture(documentId: string, call: Api = request, isPub
             if (!featureId || status !== 'OK' || result.featureState.inactive) {
                 throw new Error('Regeneration failed (' + (status ?? 'missing status') + '). Check the test Feature Studio notices.');
             }
-            const evaluation = await call(part + '/featurescript', { script: measurements(test).script });
-            const values = decode(evaluation, run, caseNumber);
+            const tables = await call('/variables' + element + '/variables?includeValuesAndReferencedVariables=true');
+            const values = decode(tables, run, caseNumber);
             const view = test.holes ? 'bottom' : 'top';
             const image = images ? await shadedView(call, part, view) : undefined;
             return { values, image };
@@ -134,17 +135,16 @@ export async function openFixture(documentId: string, call: Api = request, isPub
     };
 }
 
-type Evaluation = {
-    notices?: { level: string; message: string }[];
-    result?: { value: { value: number }[] };
-};
+type VariableTable = { variables: { name: string; value: string }[] };
 
-export function decode(response: Evaluation, run: number, number: number) {
-    const errors = response.notices?.filter(n => n.level === 'ERROR' || n.level === 'INTERNAL');
-    if (errors?.length) throw new Error(errors.map(n => n.message).join('\n'));
-    const data = response.result?.value;
-    if (!Array.isArray(data)) throw new Error('Missing FeatureScript evaluation result');
-    const [stamp, selected, count, ...values] = data.map(item => item.value);
+export function decode(tables: VariableTable[], run: number, number: number): number[] {
+    const variables = tables.flatMap(table => table.variables);
+    const matches = variables.filter(v => v.name === 'gridfinityMeasurements');
+    if (matches.length !== 1 || !matches[0].value) throw new Error('Expected one gridfinityMeasurements variable.');
+    const data = JSON.parse(matches[0].value);
+    const results = typeof data === 'string' ? JSON.parse(data) : data;
+    if (!Array.isArray(results) || !results.every(Number.isFinite)) throw new Error('Invalid geometry measurements.');
+    const [stamp, selected, count, ...values] = results;
     if (stamp !== run || selected !== number) throw new Error('Stale test source or incorrect case selected');
     if (count !== 1) throw new Error('Expected one solid, got ' + count);
     return values;
