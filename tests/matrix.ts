@@ -14,7 +14,7 @@ export const defaults = {
 export type Case = {
     id: string;
     name: string;
-    params: Partial<typeof defaults>;
+    params: Partial<typeof defaults> & { baseMagnetPlacement?: string };
     size: number[];
     centerZ?: number;
     labelZ?: number;
@@ -24,7 +24,15 @@ export type Case = {
 
 export const matrix: Case[] = cases;
 const geometry = readFileSync(new URL('./geometry.fs', import.meta.url), 'utf8');
-const enums = { fillType: 'FillType', lipShape: 'TopLipShape', fingerSlideType: 'FingerSlideType' };
+const enums = {
+    fillType: 'FillType', lipShape: 'TopLipShape', fingerSlideType: 'FingerSlideType',
+    baseMagnetPlacement: 'MagnetPlacement',
+};
+
+export function casesFor(source: string) {
+    // Older references have no placement enum. Keep testing their default pattern.
+    return source.includes('export enum MagnetPlacement') ? matrix : matrix.filter(t => !t.params.baseMagnetPlacement);
+}
 
 function definition(test: Case) {
     const fields = Object.entries({ ...defaults, ...test.params }).map(([key, value]) => {
@@ -51,7 +59,7 @@ export const gridfinityRegression = defineFeature(function(context is Context, i
         isInteger(definition.caseNumber, POSITIVE_COUNT_BOUNDS);
     }
     {
-        const cases = [${matrix.map(definition).join(',\n')}];
+        const cases = [${casesFor(source).map(definition).join(',\n')}];
         gridfinityBin(context, id + "bin", cases[definition.caseNumber - 1]);
         setVariable(context, "gridfinityRun", ${run});
         setVariable(context, "gridfinityCase", definition.caseNumber);
@@ -68,29 +76,33 @@ function hardware(test: Case, probes: Probe[]) {
     const screws = test.holes === 'screws' || test.holes === 'both';
     const radius = p.baseMagnetDiameter / 2;
     const inset = p.unitSize / 2 - 8;
-    const chamfer = test.chamfer ?? 0;
+    const placement = p.baseMagnetPlacement;
     for (let row = 0; row < p.rows; row++) {
         for (let col = 0; col < p.columns; col++) {
             const cx = (col - (p.columns - 1) / 2) * p.unitSize;
             const cy = (row - (p.rows - 1) / 2) * p.unitSize;
-            function bottom(x: number, y: number, z: number) {
-                probes.push({ name: 'bottom at ' + x + ', ' + y, ray: [x, y, -1, 0, 0, 1], expected: z + 1 });
+            function bottom(x: number, y: number, z: number, label = 'bottom') {
+                probes.push({ name: label + ' at ' + x + ', ' + y, ray: [x, y, -1, 0, 0, 1], expected: z + 1 });
             }
             bottom(cx, cy, 0);
             if (test.holes === 'none') {
                 for (const x of [-2, 2]) for (const y of [-2, 2]) bottom(cx + x, cy + y, 0);
                 continue;
             }
+            const perimeter = row === 0 || row === p.rows - 1 || col === 0 || col === p.columns - 1;
             for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
                 const x = cx + sx * inset;
                 const y = cy + sy * inset;
-                const pocket = magnets ? p.baseMagnetDepth : 0;
-                bottom(x, y, screws ? p.baseScrewDepth : pocket);
+                const corner = col === (sx < 0 ? 0 : p.columns - 1) && row === (sy < 0 ? 0 : p.rows - 1);
+                const selected = (placement !== 'OUTER_CORNERS' || corner) && (placement !== 'PERIMETER_CELLS' || perimeter);
+                const pocket = magnets && selected ? p.baseMagnetDepth : 0;
+                const chamfer = pocket ? test.chamfer ?? 0 : 0;
+                bottom(x, y, screws ? p.baseScrewDepth : pocket, 'bottom center');
                 bottom(x + sx * 1.45, y, screws ? p.baseScrewDepth : pocket);
-                bottom(x + sx * 1.55, y, pocket);
+                bottom(x + sx * 1.55, y, pocket, 'bottom pocket');
                 bottom(x + sx * (radius - 0.05), y, pocket);
                 bottom(x + sx * (radius + chamfer + 0.05), y, 0);
-                if (chamfer) bottom(x + sx * (radius + chamfer / 2), y, chamfer / 2);
+                if (test.chamfer) bottom(x + sx * (radius + test.chamfer / 2), y, chamfer / 2);
                 if (p.baseMagnetEasyRemover && magnets) {
                     const d = (radius + 0.6) / Math.SQRT2;
                     bottom(x - sx * d, y - sy * d, pocket);

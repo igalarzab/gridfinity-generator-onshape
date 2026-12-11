@@ -65,8 +65,10 @@ the last candidate case for inspection.
   `test-results/measurements.json` for the two sets of measurements.
 - `--images` also saves paired top or bottom views in
   `test-results/comparison.html` for visual review. There is no pixel threshold.
-  A full run uses 71 API requests, or 103 with images. If both scripts match,
-  only the candidate is built, using 37 requests or 53 with images. This skips
+  A full run uses 87 API requests, or 127 with images. References from before
+  Magnet Placement run cases A-Q. Cases R-T still check the candidate against
+  the expected pocket and screw positions. If both scripts match,
+  only the candidate is built, using 45 requests or 65 with images. This skips
   volume and corner comparisons. Check the [annual API limits](https://onshape-public.github.io/docs/auth/limits/)
   before enabling CI.
 
@@ -117,7 +119,7 @@ sections away from fillets, slides and labels.
 
 ## Base holes
 
-Use a 1x1x6 bin unless specified. For magnets use diameter 6.5 and depth 2.4
+Use a 1x1x6 bin unless specified. For magnets use All Cells, diameter 6.5 and depth 2.4
 with Easy Remover and Magnet Lead-In off. For screws use diameter 3 and depth 4.
 Enable only the hardware listed in each row.
 
@@ -130,6 +132,10 @@ Enable only the hardware listed in each row.
 | M | Both | Unit Size 23.5, Easy Remover on | Magnet pockets are skipped. Four screw holes remain. |
 | N | Both | Unit Size 23.5, Easy Remover off | Four concentric pairs fit without the cutouts. |
 | O | Both | Unit Size 12 | Both hole patterns are skipped. The bottom is solid. |
+| Q | Magnets | Size 3x3x6, default placement | All nine cells have four pockets each, 36 total. |
+| R | Both | Size 3x3x6, Perimeter Cells, lead-in 0.2 | 32 chamfered pockets and 36 screw bores. Only screws in the center cell. |
+| S | Magnets | Size 3x3x6, Outer Corners, Easy Remover on | Four pockets total with inward-facing cutouts. All other positions are solid. |
+| T | Both | Size 1x3x6, Unit Size 35, Outer Corners, lead-in 0.2 | Four chamfered pockets at the two ends and 12 screw bores. |
 
 ## Upgrade check
 

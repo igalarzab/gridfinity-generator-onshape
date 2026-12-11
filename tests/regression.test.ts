@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { compare, defaults, matrix, measurements, testStudio } from './matrix.ts';
+import { casesFor, compare, defaults, matrix, measurements, testStudio } from './matrix.ts';
 import { decode, openFixture, signedHeaders } from './onshape.ts';
 
 const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
@@ -23,10 +23,10 @@ function evaluation(values: number[]) {
 }
 
 test('all case definitions use actual generator inputs and the test source is self-contained', () => {
-    assert.equal(matrix.map(t => t.id).join(''), 'ABCDEFGHIJKLMNOP');
+    assert.equal(matrix.map(t => t.id).join(''), 'ABCDEFGHIJKLMNOPQRST');
     for (const key of Object.keys(defaults)) assert.ok(source.includes('definition.' + key), key);
     for (const t of matrix) {
-        for (const key of Object.keys(t.params)) assert.ok(Object.hasOwn(defaults, key), key);
+        for (const key of Object.keys(t.params)) assert.ok(source.includes('definition.' + key), key);
         const { script, expected } = measurements(t);
         assert.ok(!script.includes('PROBES'));
         assert.equal(expected.length, new Set(measurements(t).names).size);
@@ -41,6 +41,24 @@ test('all case definitions use actual generator inputs and the test source is se
     assert.match(fs, /"gridfinityRun", 123/);
 });
 
+test('old references keep all-cell coverage without the new placement enum', () => {
+    const old = source.replace('export enum MagnetPlacement', 'export enum OldPlacement');
+    assert.equal(casesFor(old).map(t => t.id).join(''), 'ABCDEFGHIJKLMNOPQ');
+    assert.doesNotMatch(testStudio(old, 1), /"baseMagnetPlacement" : MagnetPlacement/);
+    assert.match(testStudio(source, 1), /"baseMagnetPlacement" : MagnetPlacement.OUTER_CORNERS/);
+});
+
+test('probe selected pockets, empty positions and independent screw bores', () => {
+    for (const [id, pockets, screws] of [['Q', 36, 0], ['R', 32, 36], ['S', 4, 0], ['T', 4, 12]] as const) {
+        const t = matrix.find(t => t.id === id)!;
+        const { expected, names } = measurements(t);
+        const count = (label: string, depth: number) =>
+            expected.filter((distance, i) => names[i].startsWith(label) && distance === depth + 1).length;
+        assert.equal(count('bottom pocket', defaults.baseMagnetDepth), pockets, id);
+        assert.equal(count('bottom center', defaults.baseScrewDepth), screws, id);
+    }
+});
+
 test('reject incorrect sizes, missing screw holes, bad corner samples and volume changes', () => {
     const j = matrix.find(t => t.id === 'J')!;
     const expected = measurements(j).expected as number[];
@@ -51,7 +69,7 @@ test('reject incorrect sizes, missing screw holes, bad corner samples and volume
     assert.match(compare(j, valid.with(0, 12001), valid)[0], /Volume/);
     assert.ok(compare(j, valid.slice(1)).length);
     assert.ok(compare(j, valid.with(0, NaN)).length);
-    const p = matrix.at(-1)!;
+    const p = matrix.find(t => t.id === 'P')!;
     const corners = [5000, ...measurements(p).expected.map(v => v ?? 4)];
     assert.match(compare(p, corners.with(-1, 5), corners)[0], /corner/);
 });
@@ -121,5 +139,5 @@ test('simulate uploading both revisions and reusing a single feature for every c
         }
     }
     assert.equal(uploads, 2);
-    assert.equal(updates, 32);
+    assert.equal(updates, 2 * matrix.length);
 });
