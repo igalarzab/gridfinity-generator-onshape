@@ -76,6 +76,19 @@ test('reject incorrect sizes, missing screw holes, bad corner samples and volume
     assert.match(compare(p, corners.with(-1, 5), corners)[0], /corner/);
 });
 
+test('new layouts detect volume changes even when the reference predates placement', () => {
+    for (const t of matrix.filter(t => t.params.baseMagnetPlacement)) {
+        const samples = measurements(t).expected as number[];
+        assert.ok(t.recordedVolume);
+        const recorded = [t.recordedVolume, ...samples];
+        const altered = recorded.with(0, t.recordedVolume + 0.1);
+        assert.deepEqual(compare(t, recorded), []);
+        assert.match(compare(t, altered)[0], /Volume/);
+        assert.deepEqual(compare(t, altered, altered), []);
+        assert.match(compare(t, recorded.with(0, t.recordedVolume + 0.02), recorded)[0], /Volume/);
+    }
+});
+
 test('evaluation refuses stale or failed regeneration', () => {
     assert.throws(() => decode(evaluation([88, 1, 1]), 87, 1), /Stale/);
     assert.throws(() => decode(evaluation([87, 2, 1]), 87, 1), /Stale/);
@@ -144,7 +157,7 @@ test('simulate uploading both revisions and reusing a single feature for every c
         if (path === '/variables/d/' + documentId + '/w/' + workspace + '/e/' + part + '/variables?includeValuesAndReferencedVariables=true') {
             assert.equal(body, undefined);
             const values = measurements(matrix[selected - 1]).expected.map(v => v ?? 1);
-            return evaluation([run, selected, 1, 20000, ...values]);
+            return evaluation([run, selected, 1, matrix[selected - 1].recordedVolume ?? 20000, ...values]);
         }
         if (path.includes('/shadedviews?')) return { images: [png] };
         assert.ok(path.endsWith(updates ? '/features/featureid/test' : '/features'));

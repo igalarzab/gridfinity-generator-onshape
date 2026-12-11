@@ -16,6 +16,7 @@ export type Case = {
     name: string;
     params: Partial<typeof defaults> & { baseMagnetPlacement?: string };
     size: number[];
+    recordedVolume?: number;
     centerZ?: number;
     labelZ?: number;
     holes?: string;
@@ -170,8 +171,11 @@ export function compare(test: Case, actual: number[], baseline?: number[]) {
     if (!valid(actual)) {
         return ['Invalid geometry measurements or nonpositive volume'];
     }
-    if (baseline && Math.abs(actual[0] - baseline[0]) > 0.01) {
-        errors.push('Volume changed from ' + baseline[0] + ' to ' + actual[0] + ' mm³');
+    const volume = baseline?.[0] ?? test.recordedVolume;
+    // Recorded volumes can vary slightly across Onshape evaluation methods.
+    const tolerance = baseline ? 0.01 : 0.05;
+    if (volume !== undefined && Math.abs(actual[0] - volume) > tolerance) {
+        errors.push('Volume changed from ' + volume + ' to ' + actual[0] + ' mm³');
     }
     for (const [i, value] of actual.slice(1).entries()) {
         const target = expected[i] ?? baseline?.[i + 1];

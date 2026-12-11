@@ -17,6 +17,8 @@ All notable changes to this project are documented in this file.
 
 - The live tests measure bins during regeneration so they no longer need a separate FeatureScript evaluation for every case.
 - The live runner now waits up to an hour per rate-limited Onshape request and resumes the same test case without restarting the matrix.
+- Preview updates check the current PR commit and the link between its Bin and Generator tabs before writing.
+- Geometry tests check recorded volumes for the new magnet layouts when the reference lacks those options.
 
 ### Documentation
 

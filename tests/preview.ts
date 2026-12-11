@@ -25,26 +25,32 @@ export async function publishPreview(documentId: string, isPublic: boolean, pr: 
     const { root, workspace, elements, writeStudio } = await testDocument(documentId, call, isPublic);
     const tabs = await elements();
 
-    async function tab(label: 'Bin' | 'Generator') {
-        const name = 'PR ' + pr + ' - ' + label;
-        const type = label === 'Bin' ? 'PARTSTUDIO' : 'FEATURESTUDIO';
+    const prefix = 'PR ' + pr + ' - ';
+    function findTab(name: string, type: string) {
         const matches = tabs.filter(t => t.name === name);
         if (matches.length > 1 || (matches.length && matches[0].elementType !== type)) {
             throw new Error('Expected a unique ' + type + ' named ' + name);
         }
-        const path = label === 'Bin' ? '/partstudios' : '/featurestudios';
-        const element = matches[0] ?? await call(path + root, { name });
-        return id(element.id);
+        return matches.length ? id(matches[0].id) : undefined;
     }
 
-    const part = await tab('Bin');
-    const studio = await tab('Generator');
+    const binName = prefix + 'Bin';
+    const generatorName = prefix + 'Generator';
+    const existingPart = findTab(binName, 'PARTSTUDIO');
+    const existingStudio = findTab(generatorName, 'FEATURESTUDIO');
+    if (Boolean(existingPart) !== Boolean(existingStudio)) {
+        throw new Error('Incomplete preview pair. Restore "' + binName + '" and "' + generatorName + '" before retrying.');
+    }
+
+    const part = existingPart ?? id((await call('/partstudios' + root, { name: binName })).id);
+    const studio = existingStudio ?? id((await call('/featurestudios' + root, { name: generatorName })).id);
     const path = '/partstudios' + root + '/e/' + part + '/features';
     const { features } = await call(path);
     const previous = features[0];
-    if (features.length > 1 || (previous && (previous.featureType !== 'gridfinityBin' ||
-        !previous.namespace?.startsWith('e' + studio + '::m')))) {
-        throw new Error('Refusing to overwrite unrelated features in the PR preview.');
+    const linked = previous?.featureType === 'gridfinityBin' && previous.featureId &&
+        previous.namespace?.startsWith('e' + studio + '::m');
+    if (features.length !== (existingPart ? 1 : 0) || (existingPart && !linked)) {
+        throw new Error('Refusing to overwrite unrelated features. Check the preview bin and its generator link.');
     }
     const namespace = await writeStudio(studio, contents);
     const feature = {

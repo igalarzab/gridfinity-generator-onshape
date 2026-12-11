@@ -65,6 +65,33 @@ test('each PR gets a stable editable bin linked to its own Feature Studio', asyn
     assert.deepEqual(writes, []);
 });
 
+test('preview validates both tabs and their link before any writes', async () => {
+    const part = { id: 'c'.repeat(24), name: 'PR 11 - Bin', elementType: 'PARTSTUDIO' };
+    const studio = { id: 'd'.repeat(24), name: 'PR 11 - Generator', elementType: 'FEATURESTUDIO' };
+    const bin = { featureType: 'gridfinityBin', featureId: 'bin', namespace: 'e' + studio.id + '::m' + 'e'.repeat(24) };
+    const cases = [
+        { tabs: [studio], features: [] },
+        { tabs: [part], features: [bin] },
+        { tabs: [studio, studio], features: [] },
+        { tabs: [{ ...studio, elementType: 'DRAWING' }], features: [] },
+        { tabs: [part, studio], features: [] },
+        { tabs: [part, studio], features: [{ ...bin, namespace: 'e' + 'f'.repeat(24) + '::m' + 'e'.repeat(24) }] },
+        { tabs: [part, studio], features: [{ ...bin, featureId: '' }] },
+    ];
+    for (const { tabs, features } of cases) {
+        const writes: string[] = [];
+        const call: Api = async (path, body) => {
+            if (body) writes.push(path);
+            if (path === '/documents/' + documentId) return doc;
+            if (path.endsWith('/elements')) return tabs;
+            if (path.endsWith('/features')) return { features };
+            return {};
+        };
+        await assert.rejects(publishPreview(documentId, true, '11', source, call), /unique|pair|unrelated/);
+        assert.deepEqual(writes, []);
+    }
+});
+
 test('preview rejects invalid PR numbers, production and a visibility mismatch before writes', async () => {
     const noCall = async () => assert.fail();
     await assert.rejects(publishPreview(documentId, true, '../11', source, noCall), /Invalid pull/);

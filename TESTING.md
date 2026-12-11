@@ -57,6 +57,10 @@ candidate case for inspection.
 
 - Geometry checks require one solid, centered bounds, Z origin, a positive
   volume and agreement with the reference volume within 0.01 mm³.
+  When no reference is available for R-T, the runner checks `recordedVolume`
+  from [the 20-case Onshape run](https://github.com/igalarzab/gridfinity-generator-onshape/actions/runs/48900930578)
+  within 0.05 mm³. The two measurement methods differed by up to 0.027 mm³
+  for those cases. Review geometry changes before updating recorded values.
 - [FeatureScript measurements](tests/geometry.fs) use rays at known points to
   check the floor, label surface, wall positions, slide, filled top and
   expected bores. Length tolerance is 0.01 mm. These are sample points.
@@ -75,7 +79,8 @@ candidate case for inspection.
   Magnet Placement run cases A-Q. Cases R-T still check the candidate against
   the expected pocket and screw positions. If both scripts match,
   only the candidate is built, using 45 requests or 65 with images. This skips
-  volume and corner comparisons. Check the [annual API limits](https://onshape-public.github.io/docs/auth/limits/)
+  comparisons between revisions but keeps the recorded volume checks for R-T.
+  Check the [annual API limits](https://onshape-public.github.io/docs/auth/limits/)
   before enabling CI.
 
 Review intentional geometry changes against a known-good reference.
@@ -87,7 +92,9 @@ downstream sketch references.
 The [workflow](.github/workflows/tests.yml) runs `offline` on every PR. It is
 the only required check on `main`. The optional `preview` job runs automatically
 after `offline` passes for same-repository PRs authored and triggered by the
-repository owner. A preview failure does not block merging.
+repository owner. Reruns also require the owner. Before publishing, the job
+checks that the PR is open and still points to the triggering commit.
+A preview failure does not block merging.
 
 Before a release or a significant change, the owner can run the full suite
 from **Actions > Gridfinity tests > Run workflow**. Choose `main` and enter
@@ -114,7 +121,10 @@ when handing the PR back for testing. Open the link and double-click
 The runner reserves two tabs in the test document per PR, named
 `PR 11 - Bin` and `PR 11 - Generator` for PR #11, for example. It refreshes
 only that PR's preview on each run and resets the bin settings. Keep the
-tab names intact. Copy the bin elsewhere to keep edits. Preview creation uses
+tab names intact. Copy the bin elsewhere to keep edits. If a tab is missing,
+duplicated or linked to the wrong generator, the runner stops before writing.
+Restore the original names and the single linked bin before retrying.
+Preview creation uses
 8 API requests and each refresh uses 6, excluding retries. Updates to the
 same PR run serially. To refresh a trusted PR locally, run
 `GRIDFINITY_PR=11 node tests/preview.ts` with the correct PR number and

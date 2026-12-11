@@ -27,9 +27,13 @@ jobs:
   onshape:
     name: ${{ github.event_name == 'pull_request' && 'preview' || 'geometry' }}
     needs: offline
+    permissions:
+      contents: read
+      pull-requests: read
     if: >-
       vars.ONSHAPE_TEST_DOCUMENT != '' &&
       github.actor == github.repository_owner &&
+      github.triggering_actor == github.repository_owner &&
       (vars.ONSHAPE_PUBLIC_TESTS != 'true' || github.event.repository.private == false) &&
       ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
        (github.event_name == 'pull_request' &&
@@ -51,6 +55,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Verify the preview is for the current PR head
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq 'select(.state == "open") | .head.sha')
+          if [[ -z "$head" || "$head" != "$EXPECTED_SHA" ]]; then
+            echo "::error::Preview stopped. Run the workflow for the latest commit of an open PR."
+            exit 1
+          fi
       - id: tests
         run: |
           if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
