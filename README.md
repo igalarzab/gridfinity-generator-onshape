@@ -33,6 +33,8 @@ the bins or fill them to the top so you can cut shapes into them.
   **Center** or **Right** as viewed from the front to show **Length**.
   Length (default 30 mm) runs along the back wall
   and must fit between the corner fillets (1 to 33.2 mm on a standard 1x1).
+  With dividers, alignment and length apply to each compartment, leaving
+  2.55 mm at both ends for the corner fillets on partial shelves.
   **Width** controls how far the shelf projects into the bin. **Offset** lowers it.
 * Create two types of finger slides (chamfer or fillet)
 

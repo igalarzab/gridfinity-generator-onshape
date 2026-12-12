@@ -29,17 +29,21 @@ test('the editable preview sends unitless compartment counts and a length for th
 
 // Capture the inputs to Onshape's geometry operations in millimeters.
 const labelBody = source.match(/function compartmentLabels\(.*?\) (\{.*?\n\})/s)![1];
-const labels = new Script('(() => ' + labelBody + ')()');
+const startBody = source.match(/function partialLabelStart\(.*?\) returns ValueWithUnits (\{.*?\n\})/s)![1];
+const labels = new Script('function partialLabelStart(definition, left, right) ' + startBody + '\n(() => ' + labelBody + ')()');
 
-function shelves(columns: number, rows: number, thickness = 2, width = 13, offset = 0.5) {
+function shelves(columns: number, rows: number, thickness = 2, width = 13, offset = 0.5,
+    labelAlignment = 'FULL_WIDTH', labelLength = 30) {
     const pitch = [(122 + thickness) / columns, (122 + thickness) / rows];
     const layout = { pitch, counts: [columns, rows], hollow: { firstCorner: [-61, -61], secondCorner: [61, 61] } };
     const calls: Record<string, unknown> = {};
     const capture = (name: string) => (_: unknown, _id: string, value: unknown) => { calls[name] = value; };
     const noop = () => {};
     labels.runInNewContext({
-        definition: { labelOffset: offset, labelWidth: width, dividerThickness: thickness },
-        layout, context: {}, id: 'labels', Dims: { unitHeight: 7 }, millimeter: 1, meter: 1000,
+        definition: { labelOffset: offset, labelWidth: width, dividerThickness: thickness, labelAlignment, labelLength },
+        layout, context: {}, id: 'labels', Dims: { unitHeight: 7, bodyInternalFillet: 2.55 }, millimeter: 1, meter: 1000,
+        LabelAlignment: { FULL_WIDTH: 'FULL_WIDTH', LEFT: 'LEFT', RIGHT: 'RIGHT', CENTER: 'CENTER' },
+        LABEL_LENGTH_RANGE: [1, 30, 100000], tolerantGreaterThan: (a: number, b: number) => a - b > 1e-9,
         heightBelowLip: () => 33.6, TOLERANCE: { zeroLength: 1e-8 }, min: Math.min,
         regenError: (message: string) => new Error(message),
         vector: Array.of, plane: (origin: number[]) => origin, newSketchOnPlane: capture('sketch'),
@@ -80,4 +84,15 @@ test('shelves leave half the compartment depth open and stay above the floor', (
     const height = 33.6 - 30;
     assert.deepEqual(shelves(2, 3, 2, 13, 30).profile, [height, -height]);
     assert.throws(() => shelves(2, 3, 2, 13, 34), /offset/);
+});
+
+test('partial labels align within each compartment of the preview', () => {
+    const length = 118 / 3;
+    for (const [mode, start] of [['LEFT', 2.55], ['CENTER', (length - 30) / 2], ['RIGHT', length - 2.55 - 30]] as const) {
+        const { sketch, extrude, pattern } = shelves(3, 2, 2, 13, 0.5, mode);
+        assert.ok(Math.abs(sketch.sketchPlane[0] - (-61 + start)) < 1e-9);
+        assert.equal(extrude.endDepth, 30);
+        assert.equal(pattern.instanceCount * pattern.instanceCountTwo, 6);
+    }
+    assert.throws(() => shelves(3, 2, 2, 13, 0.5, 'RIGHT', 35), /fillets/);
 });

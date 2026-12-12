@@ -836,21 +836,24 @@ function labelOrigin(context is Context, definition is map, backEdge is Query) r
 
     // The straight edge stops at both corner fillets. Its parameter direction can vary.
     const endX = evEdgeTangentLine(context, { 'edge': backEdge, 'parameter': 1 }).origin[0];
-    const left = min(origin[0], endX);
-    const right = max(origin[0], endX);
+    origin[0] = partialLabelStart(definition, min(origin[0], endX), max(origin[0], endX));
+    return origin;
+}
+
+
+function partialLabelStart(definition is map, left is ValueWithUnits, right is ValueWithUnits) returns ValueWithUnits {
     const length = definition.labelLength;
     if (length < LABEL_LENGTH_RANGE[0] * millimeter || tolerantGreaterThan(length, right - left)) {
         throw regenError('Label length must be at least 1 mm and fit between the back corner fillets.', ['labelLength']);
     }
 
     if (definition.labelAlignment == LabelAlignment.LEFT) {
-        origin[0] = left;
-    } else if (definition.labelAlignment == LabelAlignment.RIGHT) {
-        origin[0] = right - length;
-    } else {
-        origin[0] = (left + right - length) / 2;
+        return left;
     }
-    return origin;
+    if (definition.labelAlignment == LabelAlignment.RIGHT) {
+        return right - length;
+    }
+    return (left + right - length) / 2;
 }
 
 
@@ -958,9 +961,15 @@ function compartmentLabels(context is Context, definition is map, id is Id, layo
         throw regenError('Reduce label offset to keep the shelf above the floor.', ['labelOffset']);
     }
 
-    // Start at the back left. Each copy ends at a divider or the outside wall.
-    const origin = vector(layout.hollow.firstCorner[0], layout.hollow.secondCorner[1], Dims.unitHeight);
-    const length = layout.pitch[0] - definition.dividerThickness;
+    var start = layout.hollow.firstCorner[0];
+    var length = layout.pitch[0] - definition.dividerThickness;
+    if (definition.labelAlignment != LabelAlignment.FULL_WIDTH) {
+        // Use the same inset in every cell so the outer copies clear the corner fillets.
+        const inset = Dims.bodyInternalFillet;
+        start = partialLabelStart(definition, start + inset, start + length - inset);
+        length = definition.labelLength;
+    }
+    const origin = vector(start, layout.hollow.secondCorner[1], Dims.unitHeight);
     const depth = layout.pitch[1] - definition.dividerThickness;
     const width = min(definition.labelWidth, min(depth / 2, height));
     const sketchId = id + 'Sketch';

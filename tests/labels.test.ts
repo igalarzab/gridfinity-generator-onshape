@@ -10,7 +10,8 @@ const alignment = { FULL_WIDTH: 'FULL_WIDTH', LEFT: 'LEFT', CENTER: 'CENTER', RI
 // Run the arithmetic in the actual FeatureScript helper with edge coordinates in mm.
 const body = source.match(/function labelOrigin\(.*?\) returns Vector (\{.*?\n\})/s)![1];
 const lengthRange = JSON.parse(source.match(/const LABEL_LENGTH_RANGE = (.*);/)![1]) as number[];
-const origin = new Script('(() => ' + body + ')()');
+const startBody = source.match(/function partialLabelStart\(.*?\) returns ValueWithUnits (\{.*?\n\})/s)![1];
+const origin = new Script('function partialLabelStart(definition, left, right) ' + startBody + '\n(() => ' + body + ')()');
 
 function labelOrigin(labelAlignment: keyof typeof alignment, labelLength: number, ends: number[]) {
     return origin.runInNewContext({

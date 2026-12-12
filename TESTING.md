@@ -187,6 +187,7 @@ along the straight back wall, clear of the corner fillets.
 | L2 | 1x1x6 | Right, Length 33.2 | Both ends meet the fillet tangencies at X = +/-16.6. Length 33.21 must flag Length. Switch to Full Width and check the shelf reaches both side walls. |
 | L3 | 2x1x6 | Rounded slide height 10, rounded lip, Left, Length 12 | Shelf sits opposite the slide at Z = 40.1, from X = -16.6 to -4.6. The right side stays open. |
 | L4 | 1x1x2 | Center, Length 40 | Regenerates without a shelf or length error. Raising height to 3 must flag Length. Disabling Add Label clears the error. |
+| L5 | 3x3x6 | Preview with 0.4 clearance, 2x3 compartments, 2 mm dividers, Length 30 | Each shelf spans 39.33 mm at Full Width. Switch to Left, Center and Right. Each 30 mm shelf starts 2.55, 4.67 or 6.78 mm from its own left wall. Length 35 must flag Length. |
 
 ## Base holes
 
