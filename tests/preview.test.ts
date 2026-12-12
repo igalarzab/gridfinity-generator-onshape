@@ -44,11 +44,9 @@ test('each PR gets a stable editable bin linked to its own Feature Studio', asyn
         assert.equal(feature.parameters.find(p => p.parameterId === 'label')?.value, true);
         assert.deepEqual(feature.parameters.find(p => p.parameterId === 'labelAlignment'), {
             btType: 'BTMParameterEnum-145', parameterId: 'labelAlignment', enumName: 'LabelAlignment',
-            namespace: feature.namespace, value: 'RIGHT',
+            namespace: feature.namespace, value: 'FULL_WIDTH',
         });
-        assert.deepEqual(feature.parameters.find(p => p.parameterId === 'labelLength'), {
-            btType: 'BTMParameterQuantity-147', parameterId: 'labelLength', expression: '40 mm', isInteger: false,
-        });
+        assert.ok(!feature.parameters.some(p => p.parameterId === 'labelLength'));
         features.set(path.split('/featureid/')[0], { ...feature, featureId: 'bin' });
         return { featureState: { featureStatus: 'OK' } };
     };

@@ -241,12 +241,6 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
             if (definition.label) {
                 annotation { 'Group Name' : '', 'Collapsed By Default' : true, 'Driving Parameter' : 'label' }
                 {
-                    annotation { 'Name' : 'Width' }
-                    isLength(definition.labelWidth, { (millimeter): LABEL_WIDTH_RANGE } as LengthBoundSpec);
-
-                    annotation { 'Name' : 'Offset' }
-                    isLength(definition.labelOffset, { (millimeter): LABEL_OFFSET_RANGE } as LengthBoundSpec);
-
                     annotation { 'Name' : 'Alignment', 'Default' : LabelAlignment.FULL_WIDTH }
                     definition.labelAlignment is LabelAlignment;
 
@@ -254,6 +248,12 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
                         annotation { 'Name' : 'Length' }
                         isLength(definition.labelLength, { (millimeter): LABEL_LENGTH_RANGE } as LengthBoundSpec);
                     }
+
+                    annotation { 'Name' : 'Width' }
+                    isLength(definition.labelWidth, { (millimeter): LABEL_WIDTH_RANGE } as LengthBoundSpec);
+
+                    annotation { 'Name' : 'Offset' }
+                    isLength(definition.labelOffset, { (millimeter): LABEL_OFFSET_RANGE } as LengthBoundSpec);
                 }
             }
 

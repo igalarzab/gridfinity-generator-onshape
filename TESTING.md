@@ -175,8 +175,11 @@ Measure openings between straight walls, away from the label and slide.
 
 ## Label shelves
 
-Enable **Add Label**. Look down with the front at the bottom, so left is negative
-X. Measure the shelf along the straight back wall, clear of the corner fillets.
+Expand **Add Label** in the PR preview. Check that **Alignment** is first and
+defaults to **Full Width**, followed by **Width** and **Offset**. Choosing
+**Left**, **Center** or **Right** should reveal **Length** just below **Alignment**.
+Look down with the front at the bottom, so left is negative X. Measure the shelf
+along the straight back wall, clear of the corner fillets.
 
 | Case | Size | Changes from setup | Check |
 | --- | --- | --- | --- |

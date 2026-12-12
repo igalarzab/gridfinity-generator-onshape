@@ -24,6 +24,13 @@ function labelOrigin(labelAlignment: keyof typeof alignment, labelLength: number
     }) as number[];
 }
 
+test('label alignment comes first and only partial shelves show length', () => {
+    const group = source.slice(source.indexOf('if (definition.label)'), source.indexOf("'Add Finger Slide'"));
+    const fields = Array.from(group.matchAll(/'Name' : '([^']+)'/g), match => match[1]);
+    assert.deepEqual(fields, ['Alignment', 'Length', 'Width', 'Offset']);
+    assert.match(group, /if \(definition\.labelAlignment != LabelAlignment\.FULL_WIDTH\) \{\s*annotation \{ 'Name' : 'Length'/);
+});
+
 test('existing dialog and FeatureScript callers keep the full shelf and skip 2U labels', () => {
     assert.match(source, /'Default' : LabelAlignment\.FULL_WIDTH/);
     assert.match(source, /'labelAlignment' : LabelAlignment\.FULL_WIDTH/);
