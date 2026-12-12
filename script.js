@@ -86,6 +86,14 @@ export enum FillType {
 }
 
 
+export enum LabelPlacement {
+    annotation { 'Name' : 'Every Compartment' }
+    EVERY_COMPARTMENT,
+    annotation { 'Name' : 'Back Row Only' }
+    BACK_ROW_ONLY
+}
+
+
 export enum LabelAlignment {
     annotation { 'Name' : 'Full Width' }
     FULL_WIDTH,
@@ -151,7 +159,7 @@ const LIP_SWEEP = {
  *
  */
 
-annotation { 'Feature Type Name' : 'Gridfinity Bin', 'Feature Type Description' : 'Create a Gridfinity bin', 'Icon': icon::BLOB_DATA }
+annotation { 'Feature Type Name' : 'Gridfinity Bin', 'Editing Logic Function' : 'gridfinityEditLogic', 'Feature Type Description' : 'Create a Gridfinity bin', 'Icon': icon::BLOB_DATA }
 export const gridfinityBin = defineFeature(function(context is Context, id is Id, definition is map)
     precondition
     {
@@ -249,10 +257,15 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
                         isLength(definition.labelLength, { (millimeter): LABEL_LENGTH_RANGE } as LengthBoundSpec);
                     }
 
-                    annotation { 'Name' : 'Width' }
+                    if (definition.dividers && definition.compartmentRows > 1) {
+                        annotation { 'Name' : 'Label Placement', 'Default' : LabelPlacement.EVERY_COMPARTMENT }
+                        definition.labelPlacement is LabelPlacement;
+                    }
+
+                    annotation { 'Name' : 'Depth' }
                     isLength(definition.labelWidth, { (millimeter): LABEL_WIDTH_RANGE } as LengthBoundSpec);
 
-                    annotation { 'Name' : 'Offset' }
+                    annotation { 'Name' : 'Vertical Offset' }
                     isLength(definition.labelOffset, { (millimeter): LABEL_OFFSET_RANGE } as LengthBoundSpec);
                 }
             }
@@ -337,6 +350,7 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
         'compartmentColumns' : COMPARTMENT_COUNT_RANGE[1],
         'dividerThickness' : BODY_WALL_THICKNESS_RANGE[1] * millimeter,
         'printClearance' : PRINT_CLEARANCE_RANGE[1] * millimeter,
+        'labelPlacement' : LabelPlacement.EVERY_COMPARTMENT,
         'labelAlignment' : LabelAlignment.FULL_WIDTH,
         'labelLength' : LABEL_LENGTH_RANGE[1] * millimeter
     }
@@ -804,6 +818,27 @@ function topLipSketch(context is Context, definition is map, id is Id, top is ma
  *
  */
 
+// Suggest a length only when first switching from a full shelf to a partial one.
+export function gridfinityEditLogic(context is Context, id is Id, oldDefinition is map, definition is map,
+    isCreating is boolean, specifiedParameters is map) returns map {
+    const initial = LABEL_LENGTH_RANGE[1] * millimeter;
+    if (definition.filled || !definition.label || definition.labelAlignment == LabelAlignment.FULL_WIDTH ||
+        oldDefinition.labelAlignment != LabelAlignment.FULL_WIDTH || specifiedParameters.labelLength == true ||
+        (definition.labelLength != undefined && definition.labelLength != initial)) {
+        return definition;
+    }
+
+    const count = definition.dividers ? definition.compartmentColumns : 1;
+    const dividers = count > 1 ? (count - 1) * definition.dividerThickness : 0 * millimeter;
+    const inside = definition.columns * definition.unitSize - 2 * (definition.printClearance + definition.bodyWallThickness);
+    const available = (inside - dividers) / count - 2 * Dims.bodyInternalFillet;
+    if (available >= LABEL_LENGTH_RANGE[0] * millimeter) {
+        definition.labelLength = min(initial, available);
+    }
+    return definition;
+}
+
+
 function labelCreate(context is Context, definition is map, id is Id, base is map) {
     const extrudeId = id + 'LabelExtrude';
 
@@ -844,7 +879,7 @@ function labelOrigin(context is Context, definition is map, backEdge is Query) r
 function partialLabelStart(definition is map, left is ValueWithUnits, right is ValueWithUnits) returns ValueWithUnits {
     const length = definition.labelLength;
     if (length < LABEL_LENGTH_RANGE[0] * millimeter || tolerantGreaterThan(length, right - left)) {
-        throw regenError('Label length must be at least 1 mm and fit between the back corner fillets.', ['labelLength']);
+        throw regenError('Choose Full Width or enter a length of at least 1 mm that fits between the back corner fillets.', ['labelLength']);
     }
 
     if (definition.labelAlignment == LabelAlignment.LEFT) {
@@ -988,6 +1023,10 @@ function compartmentLabels(context is Context, definition is map, id is Id, layo
     });
     removeBodies(context, id + 'DeleteSketch', [sketchId]);
 
+    const rows = definition.labelPlacement == LabelPlacement.BACK_ROW_ONLY ? 1 : layout.counts[1];
+    if (rows == 1 && layout.counts[0] == 1) {
+        return [{ 'id': shelfId }];
+    }
     const patternId = id + 'Pattern';
     linearPattern(context, patternId, {
         'patternType': PatternType.PART,
@@ -998,7 +1037,7 @@ function compartmentLabels(context is Context, definition is map, id is Id, layo
         'hasSecondDir': true,
         'directionTwo': Planes.front,
         'distanceTwo': layout.pitch[1],
-        'instanceCountTwo': layout.counts[1]
+        'instanceCountTwo': rows
     });
     return [{ 'id': shelfId }, { 'id': patternId }];
 }
