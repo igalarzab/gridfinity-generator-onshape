@@ -6,23 +6,29 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
-- Added `Magnet Placement` under `Add Magnets`. Choose `Perimeter Cells` or `Outer Corners` to use fewer magnets. The default `All Cells` preserves the old layout. Screw placement stays the same.
-- Added required offline tests and automatic, optional Onshape previews for trusted PRs. Run the full geometry checks and visual comparison manually before releases or significant changes.
+- Choose `Magnet Placement` under `Add Magnets`. A 3x3 bin uses 36 pockets with `All Cells`, 32 with `Perimeter Cells` or 4 with `Outer Corners`. Easy Remover and Magnet Lead-In follow the selected pockets. Screw placement stays the same. Existing bins and FeatureScript callers that omit `baseMagnetPlacement` default to `All Cells`. [#11](https://github.com/igalarzab/gridfinity-generator-onshape/pull/11)
+- Added offline tests that simulate Onshape requests without using API quota. Run `node --test tests/*.test.ts` with Node.js 24. [#10](https://github.com/igalarzab/gridfinity-generator-onshape/pull/10)
+- Added an Onshape suite that checks dimensions and hole positions and compares bin volumes against a reference Git revision. It saves JSON measurements and can generate a side-by-side HTML report with validated PNGs. [#10](https://github.com/igalarzab/gridfinity-generator-onshape/pull/10)
+- Live tests use a dedicated `Gridfinity Generator Tests` document and reject the production document. Public testing requires explicit opt-in because anyone can view the code, geometry and history. Git ignores local `.env` and `test-results/` files. [#10](https://github.com/igalarzab/gridfinity-generator-onshape/pull/10)
+- Trusted PRs automatically get an editable Onshape preview linked from the Actions summary. Each PR reuses its own Bin and Generator tabs. Refreshing resets the bin settings. Only the offline check is required to merge. [#11](https://github.com/igalarzab/gridfinity-generator-onshape/pull/11)
 
 ### Changed
 
-- Centralized bin dimensions and shared the hole creation logic between magnets and screws.
+- Magnet pockets and screw holes now share the same fit checks, sketch creation, cutting and cleanup logic. [#8](https://github.com/igalarzab/gridfinity-generator-onshape/pull/8)
+- Centralized the base and cavity dimensions, front wall allowance for finger slides, and body height used by the shell and label. [#9](https://github.com/igalarzab/gridfinity-generator-onshape/pull/9)
+- Expanded the suite from 16 to 20 cases to cover magnet placement. Run the full comparison manually, locally or from GitHub Actions, before releases or significant changes. [#11](https://github.com/igalarzab/gridfinity-generator-onshape/pull/11)
+- Reduced Onshape API usage by measuring bins during regeneration and building identical reference and candidate scripts only once.
 
 ### Fixed
 
-- The live tests measure bins during regeneration so they no longer need a separate FeatureScript evaluation for every case.
-- The live runner now waits up to an hour per rate-limited Onshape request and resumes the same test case without restarting the matrix.
-- Preview updates check the current PR commit and the link between its Bin and Generator tabs before writing.
+- The live runner rejects stale measurements and retries rate-limited requests up to twice, waiting up to one hour per request without restarting the suite.
+- Preview updates verify the PR is open at the current commit and check the link between its Bin and Generator tabs before overwriting either tab.
 - Geometry tests check recorded volumes for the new magnet layouts when the reference lacks those options.
 
 ### Documentation
 
-- Added a manual regression matrix and repository guidance for testing, PR previews and semantic versioning.
+- Added a [manual regression matrix](TESTING.md#manual-checks) for bin geometry, base holes and downstream sketch references after upgrades. [#7](https://github.com/igalarzab/gridfinity-generator-onshape/pull/7)
+- Documented [magnet placement](README.md#magnet-placement), [live test setup and PR previews](TESTING.md), and [repository rules](AGENTS.md) for testing, changelog updates and semantic versioning.
 
 ## [v3.0.0] - 2026-12-01
 
