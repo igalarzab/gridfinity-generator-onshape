@@ -18,8 +18,15 @@ the bins or fill them to the top so you can cut shapes into them.
 * Divide hollow bins into evenly spaced compartments with **Add Dividers** (off by default).
   Set **Compartment Rows** (front to back) and **Compartment Columns** (left to right)
   independently of the base grid. Each count defaults to 2 and accepts 1 to 50.
+  **Opening (W x D)** shows the distance between straight walls in mm,
+  before shelves and slides. **Divider Height** defaults to **Full Height**.
+  Choose **Custom** for a height from the floor of at least 1 mm up to
+  the underside of the lip or rim. Compartment shelves follow the divider height.
+  With finger slides on and multiple rows, choose **Front Only** (default)
+  or **Every Row**. An internal slide must fit the divider height and be
+  shorter than the opening depth.
   Use 1 for an undivided direction. **Divider Thickness** defaults to 1.6 mm
-  and accepts 1.2 to 10 mm. Leave at least 2.55 mm between walls. Dividers
+  and accepts 1.2 to 10 mm. Leave at least 2.55 mm between walls. Full-height dividers
   stop below the stacking lip or sit flush with the rim on lipless bins.
   From 3U tall, **Add Label** gives each compartment its own shelf at the back.
   **Width** and **Offset** apply to all shelves. The shelf projects at most

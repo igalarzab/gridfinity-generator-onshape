@@ -27,6 +27,30 @@ test('the editable preview sends unitless compartment counts and a length for th
     }
 });
 
+test('divider height follows the rim by default and rejects custom heights above it', () => {
+    const body = source.match(/function dividerLayout\(.*?\) (\{.*?\n\})/s)![1];
+    // The test cavity has fixed dimensions in place of FeatureScript vector subtraction.
+    const compute = new Script('(() => ' + body.replace('hollow.secondCorner - hollow.firstCorner', '[122, 122]') + ')()');
+    function layout(mode: string, height: number, lip = true) {
+        return compute.runInNewContext({
+            definition: { dividers: true, compartmentColumns: 3, compartmentRows: 2, dividerThickness: 2,
+                dividerHeightMode: mode, dividerHeight: height },
+            Dims: { bodyInternalFillet: 2.55 }, DividerHeightMode: { CUSTOM: 'CUSTOM' },
+            bodyHollowFootprint: () => ({}), heightBelowLip: () => lip ? 33.6 : 35,
+            min: Math.min, TOLERANCE: { zeroLength: 1e-8 }, meter: 1000,
+            tolerantGreaterThan: (a: number, b: number) => a - b > 1e-9,
+            regenError: (message: string) => new Error(message),
+        });
+    }
+    assert.equal(layout('FULL_HEIGHT', 10).height, 33.6);
+    assert.equal(layout('CUSTOM', 15).height, 15);
+    assert.throws(() => layout('CUSTOM', 34), /lip/);
+    assert.equal(layout('CUSTOM', 34, false).height, 34);
+    const { pitch } = layout('CUSTOM', 15);
+    assert.equal((pitch[0] - 2).toFixed(2), '39.33');
+    assert.equal(pitch[1] - 2, 60);
+});
+
 // Capture the inputs to Onshape's geometry operations in millimeters.
 const labelBody = source.match(/function compartmentLabels\(.*?\) (\{.*?\n\})/s)![1];
 const startBody = source.match(/function partialLabelStart\(.*?\) returns ValueWithUnits (\{.*?\n\})/s)![1];
@@ -35,7 +59,7 @@ const labels = new Script('function partialLabelStart(definition, left, right) '
 function shelves(columns: number, rows: number, thickness = 2, width = 13, offset = 0.5,
     labelAlignment = 'FULL_WIDTH', labelLength = 30) {
     const pitch = [(122 + thickness) / columns, (122 + thickness) / rows];
-    const layout = { pitch, counts: [columns, rows], hollow: { firstCorner: [-61, -61], secondCorner: [61, 61] } };
+    const layout = { height: 33.6, pitch, counts: [columns, rows], hollow: { firstCorner: [-61, -61], secondCorner: [61, 61] } };
     const calls: Record<string, unknown> = {};
     const capture = (name: string) => (_: unknown, _id: string, value: unknown) => { calls[name] = value; };
     const noop = () => {};
@@ -44,7 +68,7 @@ function shelves(columns: number, rows: number, thickness = 2, width = 13, offse
         layout, context: {}, id: 'labels', Dims: { unitHeight: 7, bodyInternalFillet: 2.55 }, millimeter: 1, meter: 1000,
         LabelAlignment: { FULL_WIDTH: 'FULL_WIDTH', LEFT: 'LEFT', RIGHT: 'RIGHT', CENTER: 'CENTER' },
         LABEL_LENGTH_RANGE: [1, 30, 100000], tolerantGreaterThan: (a: number, b: number) => a - b > 1e-9,
-        heightBelowLip: () => 33.6, TOLERANCE: { zeroLength: 1e-8 }, min: Math.min,
+        TOLERANCE: { zeroLength: 1e-8 }, min: Math.min,
         regenError: (message: string) => new Error(message),
         vector: Array.of, plane: (origin: number[]) => origin, newSketchOnPlane: capture('sketch'),
         skSafeOverhangTriangle: (_: unknown, _x: number, z: number, y: number) => { calls.profile = [z, y]; },

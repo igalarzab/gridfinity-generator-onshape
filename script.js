@@ -98,6 +98,22 @@ export enum LabelAlignment {
 }
 
 
+export enum DividerHeightMode {
+    annotation { 'Name' : 'Full Height' }
+    FULL_HEIGHT,
+    annotation { 'Name' : 'Custom' }
+    CUSTOM
+}
+
+
+export enum FingerSlidePlacement {
+    annotation { 'Name' : 'Front Only' }
+    FRONT_ONLY,
+    annotation { 'Name' : 'Every Row' }
+    EVERY_ROW
+}
+
+
 export enum FingerSlideType {
     CHAMFER, ROUNDED
 }
@@ -130,6 +146,7 @@ const UNIT_SIZE_RANGE = [12, 42, 72];
 const PRINT_CLEARANCE_RANGE = [0.1, 0.25, 0.5];
 const FINGER_SLIDE_HEIGHT_RANGE = [2, 10, 15];
 const COMPARTMENT_COUNT_RANGE = [1, 2, 50];
+const DIVIDER_HEIGHT_RANGE = [1, 10, 343];
 
 
 // Sweep contour for each lip type (in mm)
@@ -285,6 +302,24 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
 
                     annotation { 'Name' : 'Divider Thickness' }
                     isLength(definition.dividerThickness, { (millimeter): BODY_WALL_THICKNESS_RANGE } as LengthBoundSpec);
+
+                    if (definition.compartmentRows > 1 || definition.compartmentColumns > 1) {
+                        annotation { 'Name' : 'Divider Height', 'Default' : DividerHeightMode.FULL_HEIGHT }
+                        definition.dividerHeightMode is DividerHeightMode;
+
+                        if (definition.dividerHeightMode == DividerHeightMode.CUSTOM) {
+                            annotation { 'Name' : 'Height from Floor' }
+                            isLength(definition.dividerHeight, { (millimeter): DIVIDER_HEIGHT_RANGE } as LengthBoundSpec);
+                        }
+
+                        if (definition.fingerSlide && definition.compartmentRows > 1) {
+                            annotation { 'Name' : 'Finger Slide Placement', 'Default' : FingerSlidePlacement.FRONT_ONLY }
+                            definition.fingerSlidePlacement is FingerSlidePlacement;
+                        }
+
+                        annotation { 'Name' : 'Opening (W x D)', 'UIHint' : UIHint.READ_ONLY }
+                        definition.compartmentOpening is string;
+                    }
                 }
             }
         }
@@ -318,6 +353,9 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
         }
 
         if (layout != undefined) {
+            const width = roundToPrecision((layout.pitch[0] - definition.dividerThickness) / millimeter, 2);
+            const depth = roundToPrecision((layout.pitch[1] - definition.dividerThickness) / millimeter, 2);
+            setFeatureComputedParameter(context, id, { 'name': 'compartmentOpening', 'value': width ~ ' x ' ~ depth ~ ' mm' });
             dividersCreate(context, definition, id + 'Dividers', base, layout);
         } else if (!definition.filled && definition.label && definition.height > 2) {
             const label = labelCreate(context, definition, id + 'Label', base);
@@ -333,6 +371,10 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
     {
         'baseMagnetPlacement' : MagnetPlacement.ALL_CELLS,
         'dividers' : false,
+        'dividerHeightMode' : DividerHeightMode.FULL_HEIGHT,
+        'dividerHeight' : DIVIDER_HEIGHT_RANGE[1] * millimeter,
+        'fingerSlidePlacement' : FingerSlidePlacement.FRONT_ONLY,
+        'compartmentOpening' : '',
         'compartmentRows' : COMPARTMENT_COUNT_RANGE[1],
         'compartmentColumns' : COMPARTMENT_COUNT_RANGE[1],
         'dividerThickness' : BODY_WALL_THICKNESS_RANGE[1] * millimeter,
@@ -951,12 +993,17 @@ function dividerLayout(definition is map) {
         throw regenError('Reduce compartment counts or divider thickness to leave at least 2.55 mm between walls.',
             ['compartmentRows', 'compartmentColumns', 'dividerThickness']);
     }
-    return { 'hollow': hollow, 'counts': counts, 'pitch': pitch };
+    const fullHeight = heightBelowLip(definition);
+    const height = definition.dividerHeightMode == DividerHeightMode.CUSTOM ? definition.dividerHeight : fullHeight;
+    if (tolerantGreaterThan(height, fullHeight)) {
+        throw regenError('Reduce divider height to fit below the lip or rim.', ['dividerHeight']);
+    }
+    return { 'hollow': hollow, 'counts': counts, 'pitch': pitch, 'height': height };
 }
 
 
 function compartmentLabels(context is Context, definition is map, id is Id, layout is map) {
-    const height = heightBelowLip(definition) - definition.labelOffset;
+    const height = layout.height - definition.labelOffset;
     if (height <= TOLERANCE.zeroLength * meter) {
         throw regenError('Reduce label offset to keep the shelf above the floor.', ['labelOffset']);
     }
@@ -1004,6 +1051,46 @@ function compartmentLabels(context is Context, definition is map, id is Id, layo
 }
 
 
+function dividerSlides(context is Context, definition is map, id is Id, layout is map) {
+    const radius = definition.fingerSlideHeight;
+    if (tolerantGreaterThan(radius, layout.height) || radius >= layout.pitch[1] - definition.dividerThickness) {
+        throw regenError('Reduce finger slide height to fit the divider height and row depth.', ['fingerSlideHeight']);
+    }
+
+    // One YZ profile per internal row. The original front slide is already on the bin.
+    const corner = layout.hollow.firstCorner;
+    const origin = vector(corner[0], corner[1], Dims.unitHeight);
+    const sketchId = id + 'Sketch';
+    const sketch = newSketchOnPlane(context, sketchId, {
+        'sketchPlane': plane(origin, vector(1, 0, 0), vector(0, 1, 0))
+    });
+    for (var row = 1; row < layout.counts[1]; row += 1) {
+        const y = row * layout.pitch[1];
+        const foot = vector(y, 0 * millimeter);
+        const top = vector(y, radius);
+        const end = vector(y + radius, 0 * millimeter);
+        skLineSegment(sketch, 'wall' ~ row, { 'start': foot, 'end': top });
+        skLineSegment(sketch, 'floor' ~ row, { 'start': end, 'end': foot });
+        if (definition.fingerSlideType == FingerSlideType.ROUNDED) {
+            const mid = radius * (1 - 1 / sqrt(2));
+            skArc(sketch, 'slide' ~ row, { 'start': top, 'mid': vector(y + mid, mid), 'end': end });
+        } else {
+            skLineSegment(sketch, 'slide' ~ row, { 'start': top, 'end': end });
+        }
+    }
+    skSolve(sketch);
+    const slideId = id + 'Extrude';
+    opExtrude(context, slideId, {
+        'entities': qSketchRegion(sketchId, false),
+        'direction': vector(1, 0, 0),
+        'endBound': BoundingType.BLIND,
+        'endDepth': layout.hollow.secondCorner[0] - corner[0]
+    });
+    removeBodies(context, id + 'DeleteSketch', [sketchId]);
+    return { 'id': slideId };
+}
+
+
 function dividersCreate(context is Context, definition is map, id is Id, base is map, layout is map) {
     const floorPlane = plane(vector(0, 0, 1) * Dims.unitHeight, vector(0, 0, 1), vector(1, 0, 0));
     var parts = [base];
@@ -1029,12 +1116,15 @@ function dividersCreate(context is Context, definition is map, id is Id, base is
         }
         skSolve(sketch);
         const walls = wallExtrude(context, axisId, qSketchRegion(sketchId, false), {
-            depth: heightBelowLip(definition),
+            depth: layout.height,
         });
         parts = append(parts, walls);
         removeBodies(context, axisId + 'DeleteSketch', [sketchId]);
     }
 
+    if (definition.fingerSlide && layout.counts[1] > 1 && definition.fingerSlidePlacement == FingerSlidePlacement.EVERY_ROW) {
+        parts = append(parts, dividerSlides(context, definition, id + 'Slides', layout));
+    }
     mergeParts(context, id, parts);
 }
 

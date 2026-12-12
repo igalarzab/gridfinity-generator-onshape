@@ -164,6 +164,18 @@ Measure openings between straight walls, away from the label and slide.
 | 1x1x6 | 3x1 | Thickness 1.6, label width 13 | Each of the three 11.7 mm deep rows gets a shelf projecting 5.85 mm. Set Width to 4 and check all three project 4 mm. |
 | 1x2x3 | 1x3 | Thickness 2, label width 13 and offset 0.5 | Three shelves stop at the column walls. Each projects 12.1 mm, with the underside meeting the floor. Set Offset to 13 and check for an offset error. |
 
+## Divider height and row slides
+
+- Start from the six-compartment example above. Check the opening reads
+  39.33 x 60 mm. Set Custom to 15 mm. All walls should end at Z = 22 and
+  shelves at Z = 21.5 with a 0.5 mm offset. A 34 mm divider must fail with
+  the stacking lip and fit without it. Restore Full Height.
+- Enable the 10 mm finger slide. Compare Front Only and Every Row using
+  both slide shapes. In a section through each opening, verify a 10 mm
+  radius or equal 10 mm chamfer at every front edge. Check three rows too.
+  Custom 9 mm must flag the 10 mm internal slide. Check one row remains
+  unchanged and hides placement. Turning slides off removes all slides.
+
 ## Body and top
 
 | Case | Size | Changes from setup | Outside dimensions | Check |
