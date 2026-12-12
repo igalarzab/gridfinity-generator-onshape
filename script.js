@@ -38,7 +38,6 @@ icon::import(path: 'ee93c9c076a700a661adcd6f', version: 'cc6e67e2b4cf4e6ce87b92f
 
 const Dims = {
     unitHeight: 7 * millimeter,
-    unitSeparator: 0.25 * millimeter,
 
     baseFillet: 0.8 * millimeter,
     baseHoleClearance: 4.8 * millimeter,
@@ -115,6 +114,7 @@ const LABEL_WIDTH_RANGE = [1, 13, 100];
 const LABEL_OFFSET_RANGE = [0, 0.5, 100];
 const BODY_WALL_THICKNESS_RANGE = [1.2, 1.6, 10];
 const UNIT_SIZE_RANGE = [12, 42, 72];
+const PRINT_CLEARANCE_RANGE = [0.1, 0.25, 0.5];
 const FINGER_SLIDE_HEIGHT_RANGE = [2, 10, 15];
 
 
@@ -257,6 +257,9 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
             
             annotation { 'Name' : 'Unit Size', 'UIHint' : [UIHint.REMEMBER_PREVIOUS_VALUE] }
             isLength(definition.unitSize, { (millimeter): UNIT_SIZE_RANGE } as LengthBoundSpec);
+
+            annotation { 'Name' : 'Print Clearance per Side' }
+            isLength(definition.printClearance, { (millimeter): PRINT_CLEARANCE_RANGE } as LengthBoundSpec);
         }
     }
     {
@@ -285,7 +288,10 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
         // Rename the bin
         renamePart(context, base.id, 'Gridfinity Bin ' ~ definition.rows ~ 'x' ~ definition.columns);
     },
-    { 'baseMagnetPlacement' : MagnetPlacement.ALL_CELLS }
+    {
+        'baseMagnetPlacement' : MagnetPlacement.ALL_CELLS,
+        'printClearance' : PRINT_CLEARANCE_RANGE[1] * millimeter
+    }
 );
 
 
@@ -301,14 +307,21 @@ function baseCalculateOffset() returns ValueWithUnits {
 
 
 function baseCalculateBottomSize(definition is map) returns ValueWithUnits {
-    return definition.unitSize - ((baseCalculateOffset() + Dims.unitSeparator) * 2);
+    return definition.unitSize - ((baseCalculateOffset() + definition.printClearance) * 2);
+}
+
+
+function baseHoleOffset(definition is map) returns ValueWithUnits {
+    // Keep the original 8 mm grid inset and rounding at the minimum hole spacing.
+    const nominalInset = baseCalculateOffset() + PRINT_CLEARANCE_RANGE[1] * millimeter;
+    return definition.unitSize / 2 - nominalInset - Dims.baseHoleClearance;
 }
 
 
 function binFootprint(definition is map) returns map {
     const start = -baseCalculateOffset();
-    const endX = start + (definition.unitSize * definition.columns) - (Dims.unitSeparator * 2);
-    const endY = start + (definition.unitSize * definition.rows) - (Dims.unitSeparator * 2);
+    const endX = start + (definition.unitSize * definition.columns) - (definition.printClearance * 2);
+    const endY = start + (definition.unitSize * definition.rows) - (definition.printClearance * 2);
 
     return {
         'firstCorner': vector(start, start),
@@ -486,8 +499,7 @@ function baseCreateHoles(context is Context, definition is map, id is Id, base i
 
 function baseHolesSketch(context is Context, definition is map, id is Id, base is map, radius is ValueWithUnits, config is map) {
     const sketchId = id + 'Sketch';
-    const bottomSize = baseCalculateBottomSize(definition);
-    const offset = bottomSize / 2 - Dims.baseHoleClearance;
+    const offset = baseHoleOffset(definition);
     var sketch;
     if (config.placement == undefined || config.placement == MagnetPlacement.ALL_CELLS) {
         const tangentPlane = evFaceTangentPlane(context, {
@@ -577,12 +589,12 @@ function baseLayer4Sketch(context is Context, definition is map, id is Id, layer
 
 
 function baseHasEnoughSizeForHoles(definition is map, radius is ValueWithUnits, easyRemover is boolean) {
-    const bottomSize = baseCalculateBottomSize(definition);
+    const offset = baseHoleOffset(definition);
+    const bottomInset = baseCalculateBottomSize(definition) / 2 - offset;
     const minimumInset = radius + Dims.baseHoleMinimumWall;
-    const minimumCenterDistance = baseHoleMinimumCenterDistance(radius, easyRemover);
-    const centerDistance = bottomSize - (Dims.baseHoleClearance * 2);
+    const enoughWall = bottomInset >= minimumInset || tolerantEquals(bottomInset, minimumInset);
 
-    return Dims.baseHoleClearance >= minimumInset && centerDistance >= minimumCenterDistance;
+    return enoughWall && offset * 2 >= baseHoleMinimumCenterDistance(radius, easyRemover);
 }
 
 

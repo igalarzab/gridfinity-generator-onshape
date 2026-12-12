@@ -5,7 +5,15 @@ Custom FeatureScript for generating Gridfinity bins in Onshape. You can customis
 the bins or fill them to the top so you can cut shapes into them.
 
 ## Features
-* All measurements strictly follow the Gridfinity standard
+* Start with standard Gridfinity dimensions
+* Adjust **Advanced Config > Print Clearance per Side** from 0.1 to 0.5 mm
+  for a tighter or looser fit. At the default 0.25 mm, two bins on adjacent
+  cells have a 0.5 mm gap. At 0.4 mm, the gap is 0.8 mm and a three-column
+  bin on a 42 mm grid is 125.2 mm wide. Each base shrinks with the bin.
+  Grid spacing and hole centers stay fixed. If a hole would leave less
+  than 0.5 mm of wall at the bottom, that hole pattern is skipped.
+  FeatureScript callers can set `"printClearance" : 0.4 * millimeter` or
+  omit it to keep the original dimensions.
 * Create bins of any size
 * Choose where to place magnets, customise their size and add cutouts for easy removal
 * Add screws to the bottom and customise their size
