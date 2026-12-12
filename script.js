@@ -86,6 +86,18 @@ export enum FillType {
 }
 
 
+export enum LabelAlignment {
+    annotation { 'Name' : 'Full Width' }
+    FULL_WIDTH,
+    annotation { 'Name' : 'Left' }
+    LEFT,
+    annotation { 'Name' : 'Center' }
+    CENTER,
+    annotation { 'Name' : 'Right' }
+    RIGHT
+}
+
+
 export enum FingerSlideType {
     CHAMFER, ROUNDED
 }
@@ -112,6 +124,7 @@ const SCREWS_DIAMETER_RANGE = [1, 3, 8.5];
 const SCREWS_DEPTH_RANGE = [0.5, 6, 10];
 const LABEL_WIDTH_RANGE = [1, 13, 100];
 const LABEL_OFFSET_RANGE = [0, 0.5, 100];
+const LABEL_LENGTH_RANGE = [1, 30, 100000];
 const BODY_WALL_THICKNESS_RANGE = [1.2, 1.6, 10];
 const UNIT_SIZE_RANGE = [12, 42, 72];
 const PRINT_CLEARANCE_RANGE = [0.1, 0.25, 0.5];
@@ -228,6 +241,14 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
             if (definition.label) {
                 annotation { 'Group Name' : '', 'Collapsed By Default' : true, 'Driving Parameter' : 'label' }
                 {
+                    annotation { 'Name' : 'Alignment', 'Default' : LabelAlignment.FULL_WIDTH }
+                    definition.labelAlignment is LabelAlignment;
+
+                    if (definition.labelAlignment != LabelAlignment.FULL_WIDTH) {
+                        annotation { 'Name' : 'Length' }
+                        isLength(definition.labelLength, { (millimeter): LABEL_LENGTH_RANGE } as LengthBoundSpec);
+                    }
+
                     annotation { 'Name' : 'Width' }
                     isLength(definition.labelWidth, { (millimeter): LABEL_WIDTH_RANGE } as LengthBoundSpec);
 
@@ -315,7 +336,9 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
         'compartmentRows' : COMPARTMENT_COUNT_RANGE[1],
         'compartmentColumns' : COMPARTMENT_COUNT_RANGE[1],
         'dividerThickness' : BODY_WALL_THICKNESS_RANGE[1] * millimeter,
-        'printClearance' : PRINT_CLEARANCE_RANGE[1] * millimeter
+        'printClearance' : PRINT_CLEARANCE_RANGE[1] * millimeter,
+        'labelAlignment' : LabelAlignment.FULL_WIDTH,
+        'labelLength' : LABEL_LENGTH_RANGE[1] * millimeter
     }
 );
 
@@ -785,18 +808,52 @@ function labelCreate(context is Context, definition is map, id is Id, base is ma
     const extrudeId = id + 'LabelExtrude';
 
     const labelSketch = labelSketch(context, definition, id + 'LabelSketch', base);
-    const rightFace = findFace(context, base.layer4Id, Orientation.RIGHT);
-
-    opExtrude(context, extrudeId, {
+    var extrusion = {
         'entities' : labelSketch.region,
-        'direction' : evPlane(context, {'face' : Planes.right}).normal,
-        'endBound' : BoundingType.UP_TO_FACE,
-        'endBoundEntity' : rightFace
-    });
+        'direction' : evPlane(context, {'face' : Planes.right}).normal
+    };
+    if (definition.labelAlignment == LabelAlignment.FULL_WIDTH) {
+        extrusion.endBound = BoundingType.UP_TO_FACE;
+        extrusion.endBoundEntity = findFace(context, base.layer4Id, Orientation.RIGHT);
+    } else {
+        extrusion.endBound = BoundingType.BLIND;
+        extrusion.endDepth = definition.labelLength;
+    }
+    opExtrude(context, extrudeId, extrusion);
 
     removeBodies(context, id + 'DeleteLabelSketch', [labelSketch.id]);
 
     return { 'id': extrudeId };
+}
+
+
+function labelOrigin(context is Context, definition is map, backEdge is Query) returns Vector {
+    var origin = evEdgeTangentLine(context, { 'edge': backEdge, 'parameter': 0 }).origin;
+    if (definition.labelAlignment == LabelAlignment.FULL_WIDTH) {
+        origin[0] -= Dims.bodyInternalFillet;
+        return origin;
+    }
+
+    // The straight edge stops at both corner fillets. Its parameter direction can vary.
+    const endX = evEdgeTangentLine(context, { 'edge': backEdge, 'parameter': 1 }).origin[0];
+    origin[0] = partialLabelStart(definition, min(origin[0], endX), max(origin[0], endX));
+    return origin;
+}
+
+
+function partialLabelStart(definition is map, left is ValueWithUnits, right is ValueWithUnits) returns ValueWithUnits {
+    const length = definition.labelLength;
+    if (length < LABEL_LENGTH_RANGE[0] * millimeter || tolerantGreaterThan(length, right - left)) {
+        throw regenError('Label length must be at least 1 mm and fit between the back corner fillets.', ['labelLength']);
+    }
+
+    if (definition.labelAlignment == LabelAlignment.LEFT) {
+        return left;
+    }
+    if (definition.labelAlignment == LabelAlignment.RIGHT) {
+        return right - length;
+    }
+    return (left + right - length) / 2;
 }
 
 
@@ -810,11 +867,10 @@ function labelSketch(context is Context, definition is map, id is Id, base is ma
     );
 
     const backEdge = findExtremeEdge(context, frontAndBackEdges, Orientation.BACK);
-    const backLine = evEdgeTangentLine(context, { 'edge': backEdge, 'parameter': 0 });
 
     const sketch = newSketchOnPlane(context, sketchId, {
         'sketchPlane' : plane(
-            backLine.origin - vector(Dims.bodyInternalFillet, 0 * millimeter, 0 * millimeter),
+            labelOrigin(context, definition, backEdge),
             evPlane(context, {'face' : Planes.right}).normal
         )
     });
@@ -905,9 +961,15 @@ function compartmentLabels(context is Context, definition is map, id is Id, layo
         throw regenError('Reduce label offset to keep the shelf above the floor.', ['labelOffset']);
     }
 
-    // Start at the back left. Each copy ends at a divider or the outside wall.
-    const origin = vector(layout.hollow.firstCorner[0], layout.hollow.secondCorner[1], Dims.unitHeight);
-    const length = layout.pitch[0] - definition.dividerThickness;
+    var start = layout.hollow.firstCorner[0];
+    var length = layout.pitch[0] - definition.dividerThickness;
+    if (definition.labelAlignment != LabelAlignment.FULL_WIDTH) {
+        // Use the same inset in every cell so the outer copies clear the corner fillets.
+        const inset = Dims.bodyInternalFillet;
+        start = partialLabelStart(definition, start + inset, start + length - inset);
+        length = definition.labelLength;
+    }
+    const origin = vector(start, layout.hollow.secondCorner[1], Dims.unitHeight);
     const depth = layout.pitch[1] - definition.dividerThickness;
     const width = min(definition.labelWidth, min(depth / 2, height));
     const sketchId = id + 'Sketch';

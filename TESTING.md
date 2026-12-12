@@ -173,6 +173,22 @@ Measure openings between straight walls, away from the label and slide.
 | G | 1x1x6 | Fill until lip, lip off | 41.5 x 41.5 x 42 | Flat solid top at Z = 42. |
 | H | 1x1x6 | Fill completely | 41.5 x 41.5 x 46.4 | Flat solid top at Z = 46.4 with no recess. |
 
+## Label shelves
+
+Expand **Add Label** in the PR preview. Check that **Alignment** is first and
+defaults to **Full Width**, followed by **Width** and **Offset**. Choosing
+**Left**, **Center** or **Right** should reveal **Length** just below **Alignment**.
+Look down with the front at the bottom, so left is negative X. Measure the shelf
+along the straight back wall, clear of the corner fillets.
+
+| Case | Size | Changes from setup | Check |
+| --- | --- | --- | --- |
+| L1 | 2x3x4 | Unit Size 35, wall 3, Width 8, Offset 1, Length 30 | Switch Alignment from Left to Center to Right. X spans -46.7 to -16.7, -15 to 15 and 16.7 to 46.7 respectively. Each shelf projects 8 from the back wall at Y = 31.75 and has its top at Z = 25.6. |
+| L2 | 1x1x6 | Right, Length 33.2 | Both ends meet the fillet tangencies at X = +/-16.6. Length 33.21 must flag Length. Switch to Full Width and check the shelf reaches both side walls. |
+| L3 | 2x1x6 | Rounded slide height 10, rounded lip, Left, Length 12 | Shelf sits opposite the slide at Z = 40.1, from X = -16.6 to -4.6. The right side stays open. |
+| L4 | 1x1x2 | Center, Length 40 | Regenerates without a shelf or length error. Raising height to 3 must flag Length. Disabling Add Label clears the error. |
+| L5 | 3x3x6 | Preview with 0.4 clearance, 2x3 compartments, 2 mm dividers, Length 30 | Each shelf spans 39.33 mm at Full Width. Switch to Left, Center and Right. Each 30 mm shelf starts 2.55, 4.67 or 6.78 mm from its own left wall. Length 35 must flag Length. |
+
 ## Base holes
 
 Use a 1x1x6 bin unless specified. For magnets use All Cells, diameter 6.5 and depth 2.4
