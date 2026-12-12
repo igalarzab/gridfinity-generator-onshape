@@ -19,6 +19,7 @@ All notable changes to this project are documented in this file.
 ### Changed
 
 - Magnet pockets and screw holes now share the same fit checks, sketch creation, cutting and cleanup logic. [#8](https://github.com/igalarzab/gridfinity-generator-onshape/pull/8)
+- Fixed the nominal 8 mm hardware inset independently of the print clearance default. Existing magnet and screw positions stay unchanged.
 - Centralized the base and cavity dimensions, front wall allowance for finger slides, and body height used by the shell and label. [#9](https://github.com/igalarzab/gridfinity-generator-onshape/pull/9)
 - Added offline checks for the v3.0.0 dialog and expanded the manual suite from 16 to 22 cases covering magnet placement, 6 mm screw settings, partial labels, dividers and print clearance. Run the full comparison manually, locally or from GitHub Actions, before releases or significant changes. [#11](https://github.com/igalarzab/gridfinity-generator-onshape/pull/11)
 - Reduced Onshape API usage by measuring bins during regeneration and building identical reference and candidate scripts only once.

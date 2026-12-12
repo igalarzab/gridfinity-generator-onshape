@@ -403,7 +403,7 @@ function baseCalculateBottomSize(definition is map) returns ValueWithUnits {
 
 function baseHoleOffset(definition is map) returns ValueWithUnits {
     // Keep the original 8 mm grid inset and rounding at the minimum hole spacing.
-    const nominalInset = baseCalculateOffset() + PRINT_CLEARANCE_RANGE[1] * millimeter;
+    const nominalInset = 3.2 * millimeter;
     return definition.unitSize / 2 - nominalInset - Dims.baseHoleClearance;
 }
 
