@@ -185,7 +185,7 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
                 annotation { 'Name' : 'Diameter' }
                 isLength(definition.baseMagnetDiameter, { (millimeter): MAGNETS_DIAMETER_RANGE } as LengthBoundSpec);
 
-                annotation { 'Name' : 'Depth' }
+                annotation { 'Name' : 'Depth', 'Description' : 'The base limits the cut to 4.75 mm from the underside.' }
                 isLength(definition.baseMagnetDepth, { (millimeter): MAGNETS_DEPTH_RANGE } as LengthBoundSpec);
 
                 if (definition.baseMagnetLeadIn) {
@@ -202,10 +202,13 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
         if (definition.screws) {
             annotation { 'Group Name' : '', 'Collapsed By Default' : true, 'Driving Parameter' : 'screws' }
             {
+                annotation { 'Name' : 'Screw Placement', 'Default' : MagnetPlacement.ALL_CELLS }
+                definition.baseScrewPlacement is MagnetPlacement;
+
                 annotation { 'Name' : 'Diameter' }
                 isLength(definition.baseScrewDiameter, { (millimeter): SCREWS_DIAMETER_RANGE } as LengthBoundSpec);
 
-                annotation { 'Name' : 'Depth' }
+                annotation { 'Name' : 'Depth', 'Description' : 'The base limits the cut to 4.75 mm from the underside.' }
                 isLength(definition.baseScrewDepth, { (millimeter): SCREWS_DEPTH_RANGE } as LengthBoundSpec);
             }
         }
@@ -304,6 +307,8 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
     {
         const layout = dividerLayout(definition);
 
+        definition = checkHardware(context, id, definition);
+
         // Create the base parts
         const base = baseCreate(context, definition, id + 'Base');
         const body = bodyCreate(context, definition, id + 'Body', base);
@@ -331,6 +336,7 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
         renamePart(context, base.id, 'Gridfinity Bin ' ~ definition.rows ~ 'x' ~ definition.columns);
     },
     {
+        'baseScrewPlacement' : MagnetPlacement.ALL_CELLS,
         'baseMagnetPlacement' : MagnetPlacement.ALL_CELLS,
         'dividers' : false,
         'compartmentRows' : COMPARTMENT_COUNT_RANGE[1],
@@ -407,6 +413,21 @@ function heightBelowLip(definition is map) returns ValueWithUnits {
  *
  */
 
+function checkHardware(context is Context, id is Id, definition is map) returns map {
+    const skipMagnets = definition.magnets &&
+        !baseHasEnoughSizeForHoles(definition, definition.baseMagnetDiameter / 2, definition.baseMagnetEasyRemover);
+    const skipScrews = definition.screws &&
+        !baseHasEnoughSizeForHoles(definition, definition.baseScrewDiameter / 2, false);
+    if (skipMagnets || skipScrews) {
+        const skipped = skipMagnets && skipScrews ? 'magnet pockets and screw holes' : (skipMagnets ? 'magnet pockets' : 'screw holes');
+        reportFeatureWarning(context, id, 'Skipped ' ~ skipped ~ '. Reduce diameter or print clearance, or increase unit size.');
+        definition.magnets = definition.magnets && !skipMagnets;
+        definition.screws = definition.screws && !skipScrews;
+    }
+    return definition;
+}
+
+
 function baseCreate(context is Context, definition is map, id is Id) {
     const baseSketch = baseSketch(context, definition, id + 'Sketch');
 
@@ -438,12 +459,8 @@ function baseCreate(context is Context, definition is map, id is Id) {
         baseCreateMagnets(context, definition, id, basePart);
     }
 
-    if (definition.screws) {
-        baseCreateHoles(context, definition, id, basePart, 'Screws', {
-            diameter: definition.baseScrewDiameter,
-            depth: definition.baseScrewDepth,
-            easyRemover: false,
-        });
+    if (definition.screws && definition.baseScrewPlacement == MagnetPlacement.ALL_CELLS) {
+        baseCreateScrews(context, definition, id, basePart);
     }
 
     // Replicate the base for rows * columns
@@ -489,6 +506,10 @@ function baseCreate(context is Context, definition is map, id is Id) {
         baseCreateMagnets(context, definition, id, basePart);
     }
 
+    if (definition.screws && definition.baseScrewPlacement != MagnetPlacement.ALL_CELLS) {
+        baseCreateScrews(context, definition, id, basePart);
+    }
+
     // Remove sketches that are no longer needed
     removeBodies(context, id + 'DeleteBaseSketches', [baseSketch.id, layer4Sketch.id]);
 
@@ -516,13 +537,21 @@ function baseSketch(context is Context, definition is map, id is Id) {
 }
 
 
+function baseCreateScrews(context is Context, definition is map, id is Id, base is map) {
+    baseCreateHoles(context, definition, id, base, 'Screws', {
+        placement: definition.baseScrewPlacement,
+        diameter: definition.baseScrewDiameter,
+        depth: definition.baseScrewDepth,
+        easyRemover: false,
+    });
+}
+
+
 function baseCreateMagnets(context is Context, definition is map, id is Id, base is map) {
-    // Match the depth of the seed cut, which stops before the shared fourth layer.
-    const baseDepth = baseCalculateOffset() + Dims.baseLayer2Height;
     baseCreateHoles(context, definition, id, base, 'Magnets', {
         placement: definition.baseMagnetPlacement,
         diameter: definition.baseMagnetDiameter,
-        depth: min(definition.baseMagnetDepth, baseDepth),
+        depth: definition.baseMagnetDepth,
         easyRemover: definition.baseMagnetEasyRemover,
         leadInSize: definition.baseMagnetLeadIn ? definition.baseMagnetLeadInSize : undefined,
     });
@@ -531,13 +560,12 @@ function baseCreateMagnets(context is Context, definition is map, id is Id, base
 
 function baseCreateHoles(context is Context, definition is map, id is Id, base is map, name is string, config is map) {
     const radius = config.diameter / 2;
-    if (!baseHasEnoughSizeForHoles(definition, radius, config.easyRemover)) {
-        return;
-    }
+    // Selected cuts stop where the patterned seed ends, below the shared fourth layer.
+    const baseDepth = baseCalculateOffset() + Dims.baseLayer2Height;
 
     const sketch = baseHolesSketch(context, definition, id + name, base, radius, config);
     const holes = wallExtrude(context, id + (name ~ 'Extrude'), sketch.region, {
-        depth: config.depth,
+        depth: min(config.depth, baseDepth),
     });
 
     const holeId = id + (name ~ 'Hole');
@@ -555,7 +583,7 @@ function baseHolesSketch(context is Context, definition is map, id is Id, base i
     const sketchId = id + 'Sketch';
     const offset = baseHoleOffset(definition);
     var sketch;
-    if (config.placement == undefined || config.placement == MagnetPlacement.ALL_CELLS) {
+    if (config.placement == MagnetPlacement.ALL_CELLS) {
         const tangentPlane = evFaceTangentPlane(context, {
             'face': findFace(context, base.id, Orientation.BOTTOM),
             'parameter': vector(0.5, 0.5),
@@ -564,7 +592,7 @@ function baseHolesSketch(context is Context, definition is map, id is Id, base i
         sketchHoleGroup(sketch, '', vector(0, 0) * millimeter, vector(offset, offset), radius, config.easyRemover);
     } else {
         sketch = newSketch(context, sketchId, { 'sketchPlane' : Planes.top });
-        sketchSelectedMagnets(sketch, definition, radius, offset);
+        sketchSelectedHoles(sketch, definition, radius, offset, config);
     }
 
     skSolve(sketch);
@@ -572,14 +600,14 @@ function baseHolesSketch(context is Context, definition is map, id is Id, base i
 }
 
 
-function sketchSelectedMagnets(sketch is Sketch, definition is map, radius is ValueWithUnits, offset is ValueWithUnits) {
+function sketchSelectedHoles(sketch is Sketch, definition is map, radius is ValueWithUnits, offset is ValueWithUnits, config is map) {
     const firstCenter = vector(1, 1) * (baseCalculateBottomSize(definition) / 2);
     const lastColumn = definition.columns - 1;
     const lastRow = definition.rows - 1;
-    const easyRemover = definition.baseMagnetEasyRemover;
+    const easyRemover = config.easyRemover;
     const corner = vector(offset, offset);
 
-    if (definition.baseMagnetPlacement == MagnetPlacement.OUTER_CORNERS) {
+    if (config.placement == MagnetPlacement.OUTER_CORNERS) {
         const halfSpan = vector(lastColumn, lastRow) * (definition.unitSize / 2);
         sketchHoleGroup(sketch, '', firstCenter + halfSpan, corner + halfSpan, radius, easyRemover);
         return;

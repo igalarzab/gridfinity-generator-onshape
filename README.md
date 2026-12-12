@@ -25,7 +25,7 @@ the bins or fill them to the top so you can cut shapes into them.
   **Width** and **Offset** apply to all shelves. The shelf projects at most
   halfway into the compartment and its sloped underside stops at the floor.
 * Choose where to place magnets, customise their size and add cutouts for easy removal
-* Add screws to the bottom and customise their size
+* Choose screw positions independently of magnets and customise their size
 * Fill the bin up to the lip or all the way to the top so you can cut shapes into it
 * Create rounded or sharp stackable lips
 * Add a label shelf to a hollow bin at least 3 units tall. The first control under
@@ -38,9 +38,14 @@ the bins or fill them to the top so you can cut shapes into them.
   **Width** controls how far the shelf projects into the bin. **Offset** lowers it.
 * Create two types of finger slides (chamfer or fillet)
 
-## Magnet placement
+## Magnet and screw placement
 Expand **Add Magnets** and choose **Magnet Placement**. The default keeps the
-existing layout. Screw holes stay in every cell regardless of magnet placement.
+existing layout. **Add Screws > Screw Placement** offers the same options
+independently. Both default to **All Cells**. FeatureScript callers can set
+`"baseScrewPlacement" : MagnetPlacement.OUTER_CORNERS` for four screw holes.
+The lower three layers limit each cut to 4.75 mm from the underside, even
+with the original 6 mm screw depth setting. A warning identifies any pattern
+skipped for insufficient wall thickness or spacing. Other patterns still run.
 
 | Placement | Pockets | Magnets for a 3x3 bin |
 | --- | --- | --- |

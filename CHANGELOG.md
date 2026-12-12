@@ -7,6 +7,7 @@ All notable changes to this project are documented in this file.
 ### Added
 
 - Enable `Add Dividers` on hollow bins to set compartment rows, columns and divider thickness independently of the base grid. Existing bins and FeatureScript callers keep an open cavity by default. With `Add Label` enabled on bins 3U or taller, each compartment gets its own shelf. Shelves extend at most halfway into each compartment.
+- Set `Screw Placement` independently to All Cells (default), Perimeter Cells or Outer Corners. Depth help explains the 4.75 mm base limit. Warnings identify skipped hole patterns.
 - Choose `Magnet Placement` under `Add Magnets`. A 3x3 bin uses 36 pockets with `All Cells`, 32 with `Perimeter Cells` or 4 with `Outer Corners`. Easy Remover and Magnet Lead-In follow the selected pockets. Screw placement stays the same. Existing bins and FeatureScript callers that omit `baseMagnetPlacement` default to `All Cells`. [#11](https://github.com/igalarzab/gridfinity-generator-onshape/pull/11)
 - `Alignment` is the first control under `Add Label`. Bins and the editable preview default to `Full Width`. Choose `Left`, `Center` or `Right` to shorten the shelf. With dividers, alignment and length apply to each compartment.
 - Added offline tests that simulate Onshape requests without using API quota. Run `node --test tests/*.test.ts` with Node.js 24. [#10](https://github.com/igalarzab/gridfinity-generator-onshape/pull/10)

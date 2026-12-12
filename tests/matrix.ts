@@ -31,6 +31,7 @@ export const matrix: Case[] = cases;
 const geometry = readFileSync(new URL('./geometry.fs', import.meta.url), 'utf8');
 export const enums = {
     fillType: 'FillType', lipShape: 'TopLipShape', fingerSlideType: 'FingerSlideType',
+    baseScrewPlacement: 'MagnetPlacement',
     baseMagnetPlacement: 'MagnetPlacement', labelAlignment: 'LabelAlignment',
 };
 
