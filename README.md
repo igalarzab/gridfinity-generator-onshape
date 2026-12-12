@@ -22,8 +22,9 @@ the bins or fill them to the top so you can cut shapes into them.
   before shelves and slides. **Divider Height** defaults to **Full Height**.
   Choose **Custom** for a height from the floor of at least 1 mm up to
   the underside of the lip or rim. Compartment shelves follow the divider height.
-  With finger slides on and multiple rows, choose **Front Only** (default)
-  or **Every Row**. An internal slide must fit the divider height and be
+  With finger slides enabled, use **Finger Slide Placement** under **Add Dividers**
+  to choose **Front Only** (default) or **Every Row**. The options give the same
+  result with a single row. An internal slide must fit the divider height and be
   shorter than the opening depth.
   Use 1 for an undivided direction. **Divider Thickness** defaults to 1.6 mm
   and accepts 1.2 to 10 mm. Leave at least 2.55 mm between walls. Full-height dividers
@@ -43,13 +44,24 @@ the bins or fill them to the top so you can cut shapes into them.
   and must fit between the corner fillets (1 to 33.2 mm on a standard 1x1).
   With dividers, alignment and length apply to each compartment, leaving
   2.55 mm at both ends for the corner fillets on partial shelves.
-  For multiple rows, **Label Placement** selects **Every Compartment**
+  For multiple rows, **Add Dividers > Label Placement** selects **Every Compartment**
   (default) or **Back Row Only**. **Depth** controls how far the shelf
   projects into the bin. **Vertical Offset** lowers it. The FeatureScript
   keys remain `labelWidth` and `labelOffset`. Set `labelPlacement` to
   `LabelPlacement.BACK_ROW_ONLY` for the rear row. For partial shelves,
   callers should supply a fitting `labelLength` if 30 mm is too long.
 * Create two types of finger slides (chamfer or fillet)
+
+For a 15 mm divider with a slide at the front of each row, use the following
+FeatureScript inputs on a hollow bin with multiple compartment rows.
+
+```javascript
+"dividers" : true,
+"dividerHeightMode" : DividerHeightMode.CUSTOM,
+"dividerHeight" : 15 * millimeter,
+"fingerSlide" : true,
+"fingerSlidePlacement" : FingerSlidePlacement.EVERY_ROW
+```
 
 ## Magnet and screw placement
 Expand **Add Magnets** and choose **Magnet Placement**. The default keeps the
@@ -60,7 +72,7 @@ The lower three layers limit each cut to 4.75 mm from the underside, even
 with the original 6 mm screw depth setting. A warning identifies any pattern
 skipped for insufficient wall thickness or spacing. Other patterns still run.
 
-| Placement | Pockets | Magnets for a 3x3 bin |
+| Placement | Holes | Magnets or screws for a 3x3 bin |
 | --- | --- | --- |
 | All Cells (default) | Four per cell | 36 |
 | Perimeter Cells | Four per cell along the outside of the grid | 32 |

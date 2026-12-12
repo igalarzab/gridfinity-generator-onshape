@@ -157,12 +157,12 @@ Measure openings between straight walls, away from the label and slide.
 | --- | --- | --- | --- |
 | 3x3x6 | 2x3 | Thickness 2, label on, clearance 0.4 per side, Outer Corners magnets with Easy Remover | Preview has six 39.33 x 60 compartments. Check for six separate shelves at Z = 40.1, each 39.33 wide along X. They span Y = -14 to -1 and 48 to 61. Turn labels off and verify all shelves disappear, both crossings stay intact and four magnet pockets remain. |
 | 1x1x2 | 1x2 | Thickness 1.6, lip off, label on | One wall along Y, flush at Z = 14. Both openings are 18.35 wide. No label at 2U. |
-| 2x1x6 | 2x1 | Thickness 1.6, rounded lip, rounded slide height 10, label width 13 and offset 0.5 | One wall along X centered at Y = 0.5. Both openings are 38.85 deep. Check the front slide and one shelf per row. The front shelf attaches to the divider. |
+| 2x1x6 | 2x1 | Thickness 1.6, rounded lip, rounded slide height 10, label depth 13 and offset 0.5 | One wall along X centered at Y = 0.5. Both openings are 38.85 deep. Check the front slide and one shelf per row. The front shelf attaches to the divider. |
 | 1x1x6 | 1x1 | Thickness 10 | Same volume as dividers off. Change to 2x2, then test both fill modes. Divider controls disappear and neither fill leaves a cavity. |
 | 1x1x6 | 1x5 | Thickness 10 | Reject the layout. Reduce thickness to 1.6 and check for four walls. |
 | 1x1x6 | 1x2 | Unit Size 15, wall 1.2, divider thickness 7 | Both openings are 2.55 wide. Increasing divider thickness to 7.1 should fail the clearance check. |
-| 1x1x6 | 3x1 | Thickness 1.6, label width 13 | Each of the three 11.7 mm deep rows gets a shelf projecting 5.85 mm. Set Width to 4 and check all three project 4 mm. |
-| 1x2x3 | 1x3 | Thickness 2, label width 13 and offset 0.5 | Three shelves stop at the column walls. Each projects 12.1 mm, with the underside meeting the floor. Set Offset to 13 and check for an offset error. |
+| 1x1x6 | 3x1 | Thickness 1.6, label depth 13 | Each of the three 11.7 mm deep rows gets a shelf projecting 5.85 mm. Set Depth to 4 and check all three project 4 mm. |
+| 1x2x3 | 1x3 | Thickness 2, label depth 13 and offset 0.5 | Three shelves stop at the column walls. Each projects 12.1 mm, with the underside meeting the floor. Set Vertical Offset to 13 and check for an offset error. |
 
 ## Divider height and row slides
 
@@ -174,15 +174,15 @@ Measure openings between straight walls, away from the label and slide.
   both slide shapes. In a section through each opening, verify a 10 mm
   radius or equal 10 mm chamfer at every front edge. Check three rows too.
   Custom 9 mm must flag the 10 mm internal slide. Check one row remains
-  unchanged and hides placement. Turning slides off removes all slides.
+  unchanged for both placement options. Turning slides off removes all slides.
 
 ## Body and top
 
 | Case | Size | Changes from setup | Outside dimensions | Check |
 | --- | --- | --- | --- | --- |
 | A | 1x1x2 | Label on | 41.5 x 41.5 x 18.4 | No label at 2U. The hollow starts at Z = 7. |
-| B | 1x3x3 | Lip off, label width 8 and offset 1 | 125.5 x 41.5 x 21 | Three bases along X. The back label surface is at Z = 20. |
-| C | 2x1x6 | Rounded lip, rounded slide height 10, label width 13 and offset 0.5 | 41.5 x 83.5 x 46.4 | Two bases along Y. Front wall is 2.6. The label is opposite the slide at Z = 40.1. |
+| B | 1x3x3 | Lip off, label depth 8 and offset 1 | 125.5 x 41.5 x 21 | Three bases along X. The back label surface is at Z = 20. |
+| C | 2x1x6 | Rounded lip, rounded slide height 10, label depth 13 and offset 0.5 | 41.5 x 83.5 x 46.4 | Two bases along Y. Front wall is 2.6. The label is opposite the slide at Z = 40.1. |
 | D | 2x3x4 | Unit Size 35, wall 3, chamfer slide height 5 | 104.5 x 69.5 x 32.4 | Six bases at 35 pitch. Front and back walls both measure 3. |
 | E | 2x3x4 | Unit Size 35, lip off, slide off | 104.5 x 69.5 x 28 | The cavity measures 101.3 x 66.3 between straight walls. |
 | F | 1x1x6 | Fill until lip | 41.5 x 41.5 x 46.4 | Solid body up to Z = 42 with a raised lip. |
@@ -192,8 +192,8 @@ Measure openings between straight walls, away from the label and slide.
 ## Label shelves
 
 Expand **Add Label** in the PR preview. Check that **Alignment** is first and
-defaults to **Full Width**. Check **Label Placement** on multi-row bins,
-then **Depth** and **Vertical Offset**. Choosing
+defaults to **Full Width**, followed by **Depth** and **Vertical Offset**.
+Check **Label Placement** under **Add Dividers** with labels on. Choosing
 **Left**, **Center** or **Right** should reveal **Length** just below **Alignment**.
 Look down with the front at the bottom, so left is negative X. Measure the shelf
 along the straight back wall, clear of the corner fillets.

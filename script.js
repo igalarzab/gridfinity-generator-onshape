@@ -277,11 +277,6 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
                         isLength(definition.labelLength, { (millimeter): LABEL_LENGTH_RANGE } as LengthBoundSpec);
                     }
 
-                    if (definition.dividers && definition.compartmentRows > 1) {
-                        annotation { 'Name' : 'Label Placement', 'Default' : LabelPlacement.EVERY_COMPARTMENT }
-                        definition.labelPlacement is LabelPlacement;
-                    }
-
                     annotation { 'Name' : 'Depth' }
                     isLength(definition.labelWidth, { (millimeter): LABEL_WIDTH_RANGE } as LengthBoundSpec);
 
@@ -319,23 +314,26 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
                     annotation { 'Name' : 'Divider Thickness' }
                     isLength(definition.dividerThickness, { (millimeter): BODY_WALL_THICKNESS_RANGE } as LengthBoundSpec);
 
-                    if (definition.compartmentRows > 1 || definition.compartmentColumns > 1) {
-                        annotation { 'Name' : 'Divider Height', 'Default' : DividerHeightMode.FULL_HEIGHT }
-                        definition.dividerHeightMode is DividerHeightMode;
+                    annotation { 'Name' : 'Divider Height', 'Default' : DividerHeightMode.FULL_HEIGHT }
+                    definition.dividerHeightMode is DividerHeightMode;
 
-                        if (definition.dividerHeightMode == DividerHeightMode.CUSTOM) {
-                            annotation { 'Name' : 'Height from Floor' }
-                            isLength(definition.dividerHeight, { (millimeter): DIVIDER_HEIGHT_RANGE } as LengthBoundSpec);
-                        }
-
-                        if (definition.fingerSlide && definition.compartmentRows > 1) {
-                            annotation { 'Name' : 'Finger Slide Placement', 'Default' : FingerSlidePlacement.FRONT_ONLY }
-                            definition.fingerSlidePlacement is FingerSlidePlacement;
-                        }
-
-                        annotation { 'Name' : 'Opening (W x D)', 'UIHint' : UIHint.READ_ONLY }
-                        definition.compartmentOpening is string;
+                    if (definition.dividerHeightMode == DividerHeightMode.CUSTOM) {
+                        annotation { 'Name' : 'Height from Floor' }
+                        isLength(definition.dividerHeight, { (millimeter): DIVIDER_HEIGHT_RANGE } as LengthBoundSpec);
                     }
+
+                    if (definition.label) {
+                        annotation { 'Name' : 'Label Placement', 'Default' : LabelPlacement.EVERY_COMPARTMENT }
+                        definition.labelPlacement is LabelPlacement;
+                    }
+
+                    if (definition.fingerSlide) {
+                        annotation { 'Name' : 'Finger Slide Placement', 'Default' : FingerSlidePlacement.FRONT_ONLY }
+                        definition.fingerSlidePlacement is FingerSlidePlacement;
+                    }
+
+                    annotation { 'Name' : 'Opening (W x D)', 'UIHint' : UIHint.READ_ONLY }
+                    definition.compartmentOpening is string;
                 }
             }
         }
@@ -354,11 +352,19 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
     }
     {
         const layout = dividerLayout(definition);
-
-        definition = checkHardware(context, id, definition);
+        if (!definition.filled && definition.dividers) {
+            const hollow = layout == undefined ? bodyHollowFootprint(definition) : layout.hollow;
+            const span = hollow.secondCorner - hollow.firstCorner;
+            const width = layout == undefined ? span[0] : layout.pitch[0] - definition.dividerThickness;
+            const depth = layout == undefined ? span[1] : layout.pitch[1] - definition.dividerThickness;
+            setFeatureComputedParameter(context, id, {
+                'name': 'compartmentOpening',
+                'value': roundToPrecision(width / millimeter, 2) ~ ' x ' ~ roundToPrecision(depth / millimeter, 2) ~ ' mm'
+            });
+        }
 
         // Create the base parts
-        const base = baseCreate(context, definition, id + 'Base');
+        const base = baseCreate(context, checkHardware(context, id, definition), id + 'Base');
         const body = bodyCreate(context, definition, id + 'Body', base);
         const top = topCreate(context, definition, id + 'Top', body);
 
@@ -371,9 +377,6 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
         }
 
         if (layout != undefined) {
-            const width = roundToPrecision((layout.pitch[0] - definition.dividerThickness) / millimeter, 2);
-            const depth = roundToPrecision((layout.pitch[1] - definition.dividerThickness) / millimeter, 2);
-            setFeatureComputedParameter(context, id, { 'name': 'compartmentOpening', 'value': width ~ ' x ' ~ depth ~ ' mm' });
             dividersCreate(context, definition, id + 'Dividers', base, layout);
         } else if (!definition.filled && definition.label && definition.height > 2) {
             const label = labelCreate(context, definition, id + 'Label', base);

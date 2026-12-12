@@ -44,3 +44,17 @@ test('PR events can only publish a preview on an explicit owner label action', (
     assert.match(condition, /github\.actor == github\.repository_owner &&/);
     assert.match(condition, /github\.event_name == 'pull_request' && github\.event\.action == 'labeled' &&\s*github\.event\.label\.name == 'onshape-preview' && github\.run_attempt == 1 &&/);
 });
+
+test('dialog visibility only uses previously declared booleans and enums', () => {
+    const dialog = source.split('export const gridfinityBin = defineFeature')[1].split('\n    }\n    {')[0];
+    const fields = new Set<string>();
+    for (const line of dialog.split('\n')) {
+        const declaration = line.match(/definition\.(\w+) is (\w+);/);
+        if (declaration && (declaration[2] === 'boolean' || source.includes('export enum ' + declaration[2] + ' {'))) {
+            fields.add(declaration[1]);
+        }
+        if (!line.trim().startsWith('if (')) continue;
+        for (const [, field] of line.matchAll(/definition\.(\w+)/g)) assert.ok(fields.has(field), line);
+        assert.doesNotMatch(line, /[<>]/);
+    }
+});

@@ -57,9 +57,9 @@ const startBody = source.match(/function partialLabelStart\(.*?\) returns ValueW
 const labels = new Script('function partialLabelStart(definition, left, right) ' + startBody + '\n(() => ' + labelBody + ')()');
 
 function shelves(columns: number, rows: number, thickness = 2, width = 13, offset = 0.5,
-    labelAlignment = 'FULL_WIDTH', labelLength = 30, labelPlacement = 'EVERY_COMPARTMENT') {
+    labelAlignment = 'FULL_WIDTH', labelLength = 30, labelPlacement = 'EVERY_COMPARTMENT', height = 33.6) {
     const pitch = [(122 + thickness) / columns, (122 + thickness) / rows];
-    const layout = { height: 33.6, pitch, counts: [columns, rows], hollow: { firstCorner: [-61, -61], secondCorner: [61, 61] } };
+    const layout = { height, pitch, counts: [columns, rows], hollow: { firstCorner: [-61, -61], secondCorner: [61, 61] } };
     const calls: Record<string, unknown> = {};
     const capture = (name: string) => (_: unknown, _id: string, value: unknown) => { calls[name] = value; };
     const noop = () => {};
@@ -129,4 +129,14 @@ test('back row only repeats across columns and skips a one-shelf pattern', () =>
     assert.equal(back(1).pattern, undefined);
     assert.equal(back(1).sketch.sketchPlane[1], 61);
     assert.equal(back(1).extrude.endDepth, 15);
+});
+
+test('partial shelves track custom wall heights for both label placements', () => {
+    for (const placement of ['EVERY_COMPARTMENT', 'BACK_ROW_ONLY']) {
+        const shelf = shelves(3, 2, 2, 13, 0.5, 'LEFT', 15, placement, 10);
+        assert.deepEqual(shelf.profile, [9.5, -9.5]);
+        assert.equal(shelf.extrude.endDepth, 15);
+        assert.equal(shelf.pattern.instanceCountTwo, placement === 'BACK_ROW_ONLY' ? 1 : 2);
+        assert.throws(() => shelves(3, 2, 2, 13, 10, 'LEFT', 15, placement, 10), /offset/);
+    }
 });

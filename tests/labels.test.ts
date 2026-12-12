@@ -28,7 +28,7 @@ function labelOrigin(labelAlignment: keyof typeof alignment, labelLength: number
 test('label alignment comes first and only partial shelves show length', () => {
     const group = source.slice(source.indexOf('if (definition.label)'), source.indexOf("'Add Finger Slide'"));
     const fields = Array.from(group.matchAll(/'Name' : '([^']+)'/g), match => match[1]);
-    assert.deepEqual(fields, ['Alignment', 'Length', 'Label Placement', 'Depth', 'Vertical Offset']);
+    assert.deepEqual(fields, ['Alignment', 'Length', 'Depth', 'Vertical Offset']);
     assert.match(group, /if \(definition\.labelAlignment != LabelAlignment\.FULL_WIDTH\) \{\s*annotation \{ 'Name' : 'Length'/);
 });
 
@@ -40,7 +40,7 @@ test('existing dialog and FeatureScript callers keep the full shelf and skip 2U 
     assert.match(source, /'labelLength' : LABEL_LENGTH_RANGE\[1\] \* millimeter/);
     assert.equal(lengthRange[1], 30);
     const definitions = testStudio(source, 1).split('const cases = [')[1].split('];')[0].split(',\n');
-    assert.ok(definitions.slice(0, 20).every(row => !/"label(Length|Alignment)" :/.test(row)));
+    assert.ok(definitions.slice(0, 20).every(row => !/"label(Length|Alignment|Placement)" :/.test(row)));
     assert.ok(source.includes('if (!definition.filled && definition.label && definition.height > 2)'));
     assert.ok(source.includes('extrusion.endBound = BoundingType.UP_TO_FACE'));
     assert.ok(source.includes('extrusion.endBoundEntity = findFace(context, base.layer4Id, Orientation.RIGHT)'));
