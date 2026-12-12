@@ -144,6 +144,21 @@ bottom at Z = 0. Measure the outside dimensions in X x Y x Z order. Use a sectio
 view for the floor, wall thickness and hole profiles. Measure walls on straight
 sections away from fillets, slides and labels.
 
+## Internal dividers
+
+Enable **Add Dividers** for these checks only. Counts are compartment rows x columns.
+Measure openings between straight walls, away from the label and slide.
+
+| Bin | Compartments | Changes from setup | Check |
+| --- | --- | --- | --- |
+| 3x3x6 | 2x3 | Thickness 2, Outer Corners magnets with Easy Remover | Preview has six open compartments, each 39.43 x 60.15. Walls meet at both crossings and run from Z = 7 to 40.6. Four magnet pockets remain. |
+| 1x1x2 | 1x2 | Thickness 1.6, lip off, label on | One wall along Y, flush at Z = 14. Both openings are 18.35 wide. No label at 2U. |
+| 2x1x6 | 2x1 | Thickness 1.6, rounded lip, rounded slide height 10, label width 13 and offset 0.5 | One wall along X centered at Y = 0.5. Both openings are 38.85 deep. Check the slide in front and label at the back. |
+| 1x1x6 | 1x1 | Thickness 10 | Same volume as dividers off. Change to 2x2, then test both fill modes. Divider controls disappear and neither fill leaves a cavity. |
+| 1x1x6 | 1x5 | Thickness 10 | Reject the layout. Reduce thickness to 1.6 and check for four walls. |
+| 1x1x6 | 1x2 | Unit Size 15, wall 1.2, divider thickness 7 | Both openings are 2.55 wide. Increasing divider thickness to 7.1 should fail the clearance check. |
+| 1x1x6 | 3x1 | Thickness 1.6, label width 13 | Reject the covered back row. Reduce label width to 10 and check that all three rows open from above. |
+
 ## Body and top
 
 | Case | Size | Changes from setup | Outside dimensions | Check |

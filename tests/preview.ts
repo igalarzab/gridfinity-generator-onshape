@@ -2,10 +2,11 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { defaults, enums, generatorSource } from './matrix.ts';
 import { id, request, testDocument, type Api } from './onshape.ts';
 
-function previewParameters(namespace: string) {
+export function previewParameters(namespace: string) {
     const bin = {
         ...defaults, rows: 3, columns: 3, magnets: true,
         baseMagnetPlacement: 'OUTER_CORNERS', baseMagnetEasyRemover: true,
+        dividers: true, compartmentRows: 2, compartmentColumns: 3, dividerThickness: 2,
         printClearance: 0.4,
     };
     return Object.entries(bin).map(([parameterId, value]) => {
@@ -14,7 +15,7 @@ function previewParameters(namespace: string) {
             const enumName = enums[parameterId as keyof typeof enums];
             return { btType: 'BTMParameterEnum-145', parameterId, enumName, namespace, value };
         }
-        const isInteger = ['rows', 'columns', 'height'].includes(parameterId);
+        const isInteger = ['rows', 'columns', 'height', 'compartmentRows', 'compartmentColumns'].includes(parameterId);
         const expression = String(value) + (isInteger ? '' : ' mm');
         return { btType: 'BTMParameterQuantity-147', parameterId, expression, isInteger };
     });

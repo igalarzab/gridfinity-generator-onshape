@@ -116,6 +116,7 @@ const BODY_WALL_THICKNESS_RANGE = [1.2, 1.6, 10];
 const UNIT_SIZE_RANGE = [12, 42, 72];
 const PRINT_CLEARANCE_RANGE = [0.1, 0.25, 0.5];
 const FINGER_SLIDE_HEIGHT_RANGE = [2, 10, 15];
+const COMPARTMENT_COUNT_RANGE = [1, 2, 50];
 
 
 // Sweep contour for each lip type (in mm)
@@ -248,6 +249,23 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
                     isLength(definition.fingerSlideHeight, { (millimeter): FINGER_SLIDE_HEIGHT_RANGE } as LengthBoundSpec);
                 }
             }
+
+            annotation { 'Name' : 'Add Dividers', 'Default': false }
+            definition.dividers is boolean;
+
+            if (definition.dividers) {
+                annotation { 'Group Name' : '', 'Collapsed By Default' : false, 'Driving Parameter' : 'dividers' }
+                {
+                    annotation { 'Name' : 'Compartment Rows' }
+                    isInteger(definition.compartmentRows, { (unitless) : COMPARTMENT_COUNT_RANGE } as IntegerBoundSpec);
+
+                    annotation { 'Name' : 'Compartment Columns' }
+                    isInteger(definition.compartmentColumns, { (unitless) : COMPARTMENT_COUNT_RANGE } as IntegerBoundSpec);
+
+                    annotation { 'Name' : 'Divider Thickness' }
+                    isLength(definition.dividerThickness, { (millimeter): BODY_WALL_THICKNESS_RANGE } as LengthBoundSpec);
+                }
+            }
         }
 
         annotation { 'Group Name' : 'Advanced Config', 'Collapsed By Default' : true }
@@ -263,6 +281,8 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
         }
     }
     {
+        const layout = dividerLayout(definition);
+
         // Create the base parts
         const base = baseCreate(context, definition, id + 'Base');
         const body = bodyCreate(context, definition, id + 'Body', base);
@@ -282,6 +302,10 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
             mergeParts(context, id + 'BaseBinWithLabel', [base, label]);
         }
 
+        if (layout != undefined) {
+            dividersCreate(context, definition, id + 'Dividers', base, layout);
+        }
+
         // Center the bin at the origin
         centerPart(context, id + 'Center', base.id);
 
@@ -290,6 +314,10 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
     },
     {
         'baseMagnetPlacement' : MagnetPlacement.ALL_CELLS,
+        'dividers' : false,
+        'compartmentRows' : COMPARTMENT_COUNT_RANGE[1],
+        'compartmentColumns' : COMPARTMENT_COUNT_RANGE[1],
+        'dividerThickness' : BODY_WALL_THICKNESS_RANGE[1] * millimeter,
         'printClearance' : PRINT_CLEARANCE_RANGE[1] * millimeter
     }
 );
@@ -344,6 +372,12 @@ function bodyHollowFootprint(definition is map) returns map {
 
 function bodyHeight(definition is map) returns ValueWithUnits {
     return Dims.unitHeight * (definition.height - 1);
+}
+
+
+function heightBelowLip(definition is map) returns ValueWithUnits {
+    const height = bodyHeight(definition);
+    return definition.stackableLip ? height + Dims.topHeight - Dims.topStackableLipHeight : height;
 }
 
 
@@ -788,16 +822,10 @@ function labelSketch(context is Context, definition is map, id is Id, base is ma
         )
     });
 
-    var heightToTop = bodyHeight(definition);
-
-    if (definition.stackableLip) {
-        heightToTop = heightToTop + Dims.topHeight - Dims.topStackableLipHeight;
-    }
-
     skSafeOverhangTriangle(
         sketch,
         0 * millimeter,
-        heightToTop - definition.labelOffset,
+        heightBelowLip(definition) - definition.labelOffset,
         -definition.labelWidth
     );
 
@@ -838,6 +866,76 @@ function fingerSlideCreate(context is Context, definition is map, id is Id, base
     } else {
         throw 'FingerSlideType not implemented: ' ~ definition.fingerSlideType;
     }
+}
+
+
+/**
+ *
+ * Internal dividers
+ *
+ */
+
+function dividerLayout(definition is map) {
+    if (definition.filled || !definition.dividers ||
+        (definition.compartmentRows == 1 && definition.compartmentColumns == 1)) {
+        return undefined;
+    }
+
+    const hollow = bodyHollowFootprint(definition);
+    const span = hollow.secondCorner - hollow.firstCorner;
+    const tolerance = TOLERANCE.zeroLength * meter;
+    if (min(span[0], span[1]) <= 2 * Dims.bodyInternalFillet + tolerance) {
+        throw regenError('Increase bin size or reduce wall thickness to fit the rounded corners.',
+            ['unitSize', 'bodyWallThickness']);
+    }
+
+    const thickness = definition.dividerThickness;
+    const counts = [definition.compartmentColumns, definition.compartmentRows];
+    const pitch = [(span[0] + thickness) / counts[0], (span[1] + thickness) / counts[1]];
+
+    // Keep the first and last dividers on straight sections of the walls.
+    if (min(pitch[0], pitch[1]) - thickness < Dims.bodyInternalFillet - tolerance) {
+        throw regenError('Reduce compartment counts or divider thickness to leave at least 2.55 mm between walls.',
+            ['compartmentRows', 'compartmentColumns', 'dividerThickness']);
+    }
+    if (definition.label && definition.height > 2 && definition.labelWidth >= pitch[1] - thickness - tolerance) {
+        throw regenError('Reduce label width or compartment rows to keep the back row open.',
+            ['labelWidth', 'compartmentRows']);
+    }
+
+    return { 'hollow': hollow, 'counts': counts, 'pitch': pitch };
+}
+
+
+function dividersCreate(context is Context, definition is map, id is Id, base is map, layout is map) {
+    const floorPlane = plane(vector(0, 0, 1) * Dims.unitHeight, vector(0, 0, 1), vector(1, 0, 0));
+    var parts = [base];
+
+    // Separate sketches keep crossing walls from enclosing extra sketch regions.
+    for (var axis in [0, 1]) {
+        const count = layout.counts[axis];
+        if (count == 1) {
+            continue;
+        }
+        const axisId = id + ('Axis' ~ axis);
+        const sketchId = axisId + 'Sketch';
+        const sketch = newSketchOnPlane(context, sketchId, { 'sketchPlane' : floorPlane });
+        for (var i = 1; i < count; i += 1) {
+            var start = layout.hollow.firstCorner;
+            var end = layout.hollow.secondCorner;
+            end[axis] = start[axis] + i * layout.pitch[axis];
+            start[axis] = end[axis] - definition.dividerThickness;
+            skRectangle(sketch, 'wall' ~ i, { 'firstCorner': start, 'secondCorner': end });
+        }
+        skSolve(sketch);
+        const walls = wallExtrude(context, axisId, qSketchRegion(sketchId, false), {
+            depth: heightBelowLip(definition),
+        });
+        parts = append(parts, walls);
+        removeBodies(context, axisId + 'DeleteSketch', [sketchId]);
+    }
+
+    mergeParts(context, id, parts);
 }
 
 
