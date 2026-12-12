@@ -6,8 +6,9 @@ export function previewParameters(namespace: string) {
     const bin = {
         ...defaults, rows: 3, columns: 3, magnets: true,
         baseMagnetPlacement: 'OUTER_CORNERS', baseMagnetEasyRemover: true,
-        label: true, dividers: true, compartmentRows: 2, compartmentColumns: 3, dividerThickness: 2,
+        dividers: true, compartmentRows: 2, compartmentColumns: 3, dividerThickness: 2,
         printClearance: 0.4,
+        label: true, labelAlignment: 'RIGHT', labelLength: 40,
     };
     return Object.entries(bin).map(([parameterId, value]) => {
         if (typeof value === 'boolean') return { btType: 'BTMParameterBoolean-144', parameterId, value };

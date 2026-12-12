@@ -28,7 +28,11 @@ the bins or fill them to the top so you can cut shapes into them.
 * Add screws to the bottom and customise their size
 * Fill the bin up to the lip or all the way to the top so you can cut shapes into it
 * Create rounded or sharp stackable lips
-* Add labels to your bins and adjust their width and offset
+* Add a label shelf to a hollow bin at least 3 units tall. Under **Add Label**,
+  keep **Alignment** at **Full Width** or choose **Left**, **Center** or **Right**
+  as viewed from the front. **Length** (default 30 mm) runs along the back wall
+  and must fit between the corner fillets (1 to 33.2 mm on a standard 1x1).
+  **Width** controls how far the shelf projects into the bin. **Offset** lowers it.
 * Create two types of finger slides (chamfer or fillet)
 
 ## Magnet placement
