@@ -37,7 +37,8 @@ test('existing dialog and FeatureScript callers keep the full shelf and skip 2U 
     assert.match(source, /'labelAlignment' : LabelAlignment\.FULL_WIDTH/);
     assert.match(source, /'labelLength' : LABEL_LENGTH_RANGE\[1\] \* millimeter/);
     assert.equal(lengthRange[1], 30);
-    assert.doesNotMatch(testStudio(source, 1), /"label(Length|Alignment)" :/);
+    const definitions = testStudio(source, 1).split('const cases = [')[1].split('];')[0].split(',\n');
+    assert.ok(definitions.slice(0, 20).every(row => !/"label(Length|Alignment)" :/.test(row)));
     assert.ok(source.includes('if (!definition.filled && definition.label && definition.height > 2)'));
     assert.ok(source.includes('extrusion.endBound = BoundingType.UP_TO_FACE'));
     assert.ok(source.includes('extrusion.endBoundEntity = findFace(context, base.layer4Id, Orientation.RIGHT)'));

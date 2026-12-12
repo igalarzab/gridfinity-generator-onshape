@@ -23,7 +23,7 @@ function evaluation(values: number[]) {
 }
 
 test('all case definitions use actual generator inputs and the test source is self-contained', () => {
-    assert.equal(matrix.map(t => t.id).join(''), 'ABCDEFGHIJKLMNOPQRST');
+    assert.equal(matrix.map(t => t.id).join(''), 'ABCDEFGHIJKLMNOPQRSTUV');
     for (const key of Object.keys(defaults)) assert.ok(source.includes('definition.' + key), key);
     for (const t of matrix) {
         for (const key of Object.keys(t.params)) assert.ok(source.includes('definition.' + key), key);
@@ -44,9 +44,12 @@ test('all case definitions use actual generator inputs and the test source is se
 });
 
 test('old references keep all-cell coverage without the new placement enum', () => {
-    const old = source.replace('export enum MagnetPlacement', 'export enum OldPlacement');
-    assert.equal(casesFor(old).map(t => t.id).join(''), 'ABCDEFGHIJKLMNOPQ');
+    const old = source.replace('export enum MagnetPlacement', 'export enum OldPlacement')
+        .replace('export enum LabelAlignment', 'export enum OldAlignment');
+    assert.equal(casesFor(old).map(t => t.id).join(''), 'ABCDEFGHIJKLMNOPQU');
     assert.doesNotMatch(testStudio(old, 1), /"baseMagnetPlacement" : MagnetPlacement/);
+    assert.doesNotMatch(testStudio(old, 1), /"compartmentRows" :/);
+    assert.match(testStudio(source, 1), /"compartmentRows" : 2, "compartmentColumns" : 3,/);
     assert.match(testStudio(source, 1), /"baseMagnetPlacement" : MagnetPlacement.OUTER_CORNERS/);
 });
 

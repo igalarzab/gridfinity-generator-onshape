@@ -33,7 +33,7 @@ async function run() {
     const ref = process.env.GRIDFINITY_BASE || 'origin/main';
     const base = execFileSync('git', ['show', '--no-textconv', '--end-of-options', ref + ':script.js'], { encoding: 'utf8' });
     const candidate = readFileSync('script.js', 'utf8');
-    if (casesFor(candidate).length !== matrix.length) throw new Error('Candidate lacks magnet placement support.');
+    if (casesFor(candidate).length !== matrix.length) throw new Error('Candidate does not support all cases in the current matrix.');
     const upload = await openFixture(documentId, request, isPublic);
     const changed = base !== candidate;
     console.log(changed ? 'Measuring reference ' + ref : 'Source matches ' + ref + ', running absolute checks only');

@@ -8,7 +8,8 @@ Use Node.js 24 from the repository root. No package install is required.
 node --test tests/*.test.ts
 ```
 
-This checks the test inputs, generated source, request signing, document guards
+This checks the v3.0.0 dialog keys, types, defaults and bounds, test inputs,
+generated source, request signing, document guards
 and failure handling with simulated API responses. It uses no Onshape API calls.
 The editable preview regenerates one example. The manual suite measures geometry
 across the regression matrix.
@@ -75,11 +76,11 @@ candidate case for inspection.
   `test-results/measurements.json` for the two sets of measurements.
 - `--images` also saves paired top or bottom views in
   `test-results/comparison.html` for visual review. There is no pixel threshold.
-  A full run uses 87 API requests, or 127 with images. References from before
-  Magnet Placement run cases A-Q. Cases R-T still check the candidate against
-  the expected pocket and screw positions. If both scripts match,
-  only the candidate is built, using 45 requests or 65 with images. This skips
-  comparisons between revisions but keeps the recorded volume checks for R-T.
+  Two complete 22-case revisions use 95 API requests, or 139 with images,
+  before retries. A v3.0.0 reference runs A-Q and U, costing 87 requests
+  across both revisions or 127 with images. Identical scripts run once
+  (49 requests, 71 with images). Cases missing from the reference still
+  get absolute measurements, including recorded volumes for R-T.
   Check the [annual API limits](https://onshape-public.github.io/docs/auth/limits/)
   before enabling CI.
 
@@ -90,9 +91,12 @@ downstream sketch references.
 ### GitHub Actions
 
 The [workflow](.github/workflows/tests.yml) runs `offline` on every PR. It is
-the only required check on `main`. The optional `preview` job runs automatically
-after `offline` passes for same-repository PRs authored and triggered by the
-repository owner. Reruns also require the owner. Before publishing, the job
+the only required check on `main`. Opening, updating or reopening a PR
+uses zero Onshape calls. To request a single preview after offline checks,
+the repository owner adds the `onshape-preview` label to their trusted
+same-repository PR. Create the label once if needed. Remove it and add it
+again to request a refresh. Keeping the label, applying another label or
+rerunning a PR workflow does not republish. Before publishing, the job
 checks that the PR is open and still points to the triggering commit.
 A preview failure does not block merging.
 
@@ -113,7 +117,7 @@ repository document variable unset for offline-only CI.
 
 ### Editable PR previews
 
-Each trusted PR gets a **Test PR in Onshape** link in its Actions summary
+Each requested preview gets a **Test PR in Onshape** link in its Actions summary
 and a deployment URL. Include that direct link in the PR description and
 when handing the PR back for testing. Open the link and double-click
 **Gridfinity Bin** to try the controls on a 3x3 bin.
@@ -223,6 +227,13 @@ for hardware. Check that the dialog rejects 0.09 and 0.51.
 | Case K, magnet diameter 8.5, lead-in off | 0.3 then 0.31 | Four pockets with 0.5 of wall at 0.3. At 0.31 only the four screw bores remain. |
 | 1x1x6, Unit Size 19.7, screws of diameter 3.2 | 0.25 then 0.5 | Four bores with a 0.5 gap at both settings. Reduce Unit Size to 19.69 and check that all four disappear. |
 | Cases M and N | 0.1 then 0.5 | At both settings only N has magnet pockets. Screw centers stay at X and Y = +/-3.75. |
+
+## Additional geometry probes
+
+- U uses the dialog screw depth of 6 mm and checks the bore stops at 4.75 mm.
+- V uses a 3x3 bin, 0.4 mm clearance, two rows by three columns of compartments,
+  2 mm dividers and 15 mm left-aligned shelves. Check both wall directions,
+  all six shelves, and the open floor beside each shelf.
 
 ## Upgrade check
 

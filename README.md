@@ -57,5 +57,5 @@ https://cad.onshape.com/documents/3cbb7496bf21033c93732426/w/d2bf330d898a189967c
 
 ## Testing
 Run `node --test tests/*.test.ts` with Node.js 24 for the required offline checks.
-Trusted PRs get an editable Onshape preview automatically. See the
+The owner can request an editable preview by adding the `onshape-preview` label to a trusted PR. See the
 [regression matrix](TESTING.md) to run the full geometry comparison manually.

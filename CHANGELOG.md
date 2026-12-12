@@ -13,13 +13,13 @@ All notable changes to this project are documented in this file.
 - Adjust `Print Clearance per Side` in `Advanced Config` from 0.1 to 0.5 mm without moving the grid or hole centers. Existing bins and callers that omit `printClearance` keep the 0.25 mm default. The editable preview uses 0.4 mm.
 - Added an Onshape suite that checks dimensions and hole positions and compares bin volumes against a reference Git revision. It saves JSON measurements and can generate a side-by-side HTML report with validated PNGs. [#10](https://github.com/igalarzab/gridfinity-generator-onshape/pull/10)
 - Live tests use a dedicated `Gridfinity Generator Tests` document and reject the production document. Public testing requires explicit opt-in because anyone can view the code, geometry and history. Git ignores local `.env` and `test-results/` files. [#10](https://github.com/igalarzab/gridfinity-generator-onshape/pull/10)
-- Trusted PRs automatically get an editable Onshape preview linked from the Actions summary. Each PR reuses its own Bin and Generator tabs. Refreshing resets the bin settings. Only the offline check is required to merge. [#11](https://github.com/igalarzab/gridfinity-generator-onshape/pull/11)
+- PRs use zero Onshape calls by default. The owner can add the `onshape-preview` label to request one editable preview. Reapplying it refreshes that PR's Bin and Generator tabs and resets the bin settings. [#11](https://github.com/igalarzab/gridfinity-generator-onshape/pull/11)
 
 ### Changed
 
 - Magnet pockets and screw holes now share the same fit checks, sketch creation, cutting and cleanup logic. [#8](https://github.com/igalarzab/gridfinity-generator-onshape/pull/8)
 - Centralized the base and cavity dimensions, front wall allowance for finger slides, and body height used by the shell and label. [#9](https://github.com/igalarzab/gridfinity-generator-onshape/pull/9)
-- Expanded the suite from 16 to 20 cases to cover magnet placement. Run the full comparison manually, locally or from GitHub Actions, before releases or significant changes. [#11](https://github.com/igalarzab/gridfinity-generator-onshape/pull/11)
+- Added offline checks for the v3.0.0 dialog and expanded the manual suite from 16 to 22 cases covering magnet placement, 6 mm screw settings, partial labels, dividers and print clearance. Run the full comparison manually, locally or from GitHub Actions, before releases or significant changes. [#11](https://github.com/igalarzab/gridfinity-generator-onshape/pull/11)
 - Reduced Onshape API usage by measuring bins during regeneration and building identical reference and candidate scripts only once.
 
 ### Fixed
