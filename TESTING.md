@@ -9,8 +9,9 @@ node --test tests/*.test.ts
 ```
 
 This checks the test inputs, generated source, request signing, document guards
-and failure handling with simulated API responses. Only the live run below
-builds geometry in Onshape.
+and failure handling with simulated API responses. It uses no Onshape API calls.
+The editable preview regenerates one example. The manual suite measures geometry
+across the regression matrix.
 
 ### One-time setup
 
@@ -32,7 +33,7 @@ the runner before upload.
    creation fails after the ID is printed, add one empty Feature Studio named
    `Gridfinity test generator` to that document instead of repeating setup.
 
-### Live run
+### Manual geometry tests
 
 ```sh
 node tests/run.ts
@@ -48,26 +49,38 @@ production document ID.
 Each run loads `script.js` from the reference Git revision (default
 `origin/main`) and then from the working directory. The test copy omits the
 document-local icon and adds a wrapper that calls the real `gridfinityBin`
-with the inputs in [cases.json](tests/cases.json). A run ID and case number
-check that Onshape evaluated the requested code. The Part Studio retains
-the last candidate case for inspection.
+with the inputs in [cases.json](tests/cases.json). The wrapper measures the bin
+during regeneration and stores the results in the Part Studio variable
+`gridfinityMeasurements`. The runner reads that variable and verifies the run ID
+and case number before comparing results. The Part Studio retains the last
+candidate case for inspection.
 
 - Geometry checks require one solid, centered bounds, Z origin, a positive
   volume and agreement with the reference volume within 0.01 mm³.
+  When no reference is available for R-T, the runner checks `recordedVolume`
+  from [the 20-case Onshape run](https://github.com/igalarzab/gridfinity-generator-onshape/actions/runs/48900930578)
+  within 0.05 mm³. The two measurement methods differed by up to 0.027 mm³
+  for those cases. Review geometry changes before updating recorded values.
 - [FeatureScript measurements](tests/geometry.fs) use rays at known points to
   check the floor, label surface, wall positions, slide, filled top and
   expected bores. Length tolerance is 0.01 mm. These are sample points.
 - Case P adds a 1x1x2 bin with a 10 mm rounded slide. Its front corners
   showed extra outlines in preview. The runner compares 12 corner samples
   with the reference, so an unchanged artifact can still pass.
-- A failed regeneration or API request stops the run. Measurement failures
+- On HTTP 429 the runner waits for Onshape's `Retry-After` delay and retries
+  the rejected request up to twice, with a total wait of at most one hour
+  per request. The entire CI job has a 75-minute timeout. Other API errors
+  and failed regenerations stop the run. Measurement failures
   are reported by case and set a nonzero exit code. See
   `test-results/measurements.json` for the two sets of measurements.
 - `--images` also saves paired top or bottom views in
   `test-results/comparison.html` for visual review. There is no pixel threshold.
-  A full run uses 71 API requests, or 103 with images. If both scripts match,
-  only the candidate is built, using 37 requests or 53 with images. This skips
-  volume and corner comparisons. Check the [annual API limits](https://onshape-public.github.io/docs/auth/limits/)
+  A full run uses 87 API requests, or 127 with images. References from before
+  Magnet Placement run cases A-Q. Cases R-T still check the candidate against
+  the expected pocket and screw positions. If both scripts match,
+  only the candidate is built, using 45 requests or 65 with images. This skips
+  comparisons between revisions but keeps the recorded volume checks for R-T.
+  Check the [annual API limits](https://onshape-public.github.io/docs/auth/limits/)
   before enabling CI.
 
 Review intentional geometry changes against a known-good reference.
@@ -76,17 +89,46 @@ downstream sketch references.
 
 ### GitHub Actions
 
-The [workflow](.github/workflows/tests.yml) runs offline checks on every PR.
+The [workflow](.github/workflows/tests.yml) runs `offline` on every PR. It is
+the only required check on `main`. The optional `preview` job runs automatically
+after `offline` passes for same-repository PRs authored and triggered by the
+repository owner. Reruns also require the owner. Before publishing, the job
+checks that the PR is open and still points to the triggering commit.
+A preview failure does not block merging.
+
+Before a release or a significant change, the owner can run the full suite
+from **Actions > Gridfinity tests > Run workflow**. Choose `main` and enter
+a reference revision, such as the last release tag. The default `HEAD^1`
+compares main with its first parent. Download the `gridfinity-regression`
+artifact for the report. To test an unmerged branch, use the local commands
+above with `GRIDFINITY_BASE=origin/main`. Manual runs use the shared regression
+tabs and leave all PR previews alone.
+
 To enable live checks, create an `onshape-tests` GitHub environment, store
 the two API keys as environment secrets using the names above, and set
 `ONSHAPE_TEST_DOCUMENT` as a repository Actions variable. Use environment
 review protection if other people can edit workflows or push to your branches.
-Only approve code you trust with the account's credentials.
+Only approve code you trust with the account's credentials. Leave the
+repository document variable unset for offline-only CI.
 
-Live runs are serialized. They run for same-repository PRs authored and
-triggered by the repository owner against the PR base commit, or by manual
-dispatch on main against its first parent. Download the `gridfinity-regression`
-artifact for the report. Leave the repository variable unset for offline-only CI.
+### Editable PR previews
+
+Each trusted PR gets a **Test PR in Onshape** link in its Actions summary
+and a deployment URL. Include that direct link in the PR description and
+when handing the PR back for testing. Open the link and double-click
+**Gridfinity Bin** to try the controls on a 3x3 bin.
+
+The runner reserves two tabs in the test document per PR, named
+`PR 11 - Bin` and `PR 11 - Generator` for PR #11, for example. It refreshes
+only that PR's preview on each run and resets the bin settings. Keep the
+tab names intact. Copy the bin elsewhere to keep edits. If a tab is missing,
+duplicated or linked to the wrong generator, the runner stops before writing.
+Restore the original names and the single linked bin before retrying.
+Preview creation uses
+8 API requests and each refresh uses 6, excluding retries. Updates to the
+same PR run serially. To refresh a trusted PR locally, run
+`GRIDFINITY_PR=11 node tests/preview.ts` with the correct PR number and
+the matching branch checked out.
 
 ## Manual checks
 
@@ -117,7 +159,7 @@ sections away from fillets, slides and labels.
 
 ## Base holes
 
-Use a 1x1x6 bin unless specified. For magnets use diameter 6.5 and depth 2.4
+Use a 1x1x6 bin unless specified. For magnets use All Cells, diameter 6.5 and depth 2.4
 with Easy Remover and Magnet Lead-In off. For screws use diameter 3 and depth 4.
 Enable only the hardware listed in each row.
 
@@ -130,6 +172,10 @@ Enable only the hardware listed in each row.
 | M | Both | Unit Size 23.5, Easy Remover on | Magnet pockets are skipped. Four screw holes remain. |
 | N | Both | Unit Size 23.5, Easy Remover off | Four concentric pairs fit without the cutouts. |
 | O | Both | Unit Size 12 | Both hole patterns are skipped. The bottom is solid. |
+| Q | Magnets | Size 3x3x6, default placement | All nine cells have four pockets each, 36 total. |
+| R | Both | Size 3x3x6, Perimeter Cells, lead-in 0.2 | 32 chamfered pockets and 36 screw bores. Only screws in the center cell. |
+| S | Magnets | Size 3x3x6, Outer Corners, Easy Remover on | Four pockets total with inward-facing cutouts. All other positions are solid. |
+| T | Both | Size 1x3x6, Unit Size 35, Outer Corners, lead-in 0.2 | Four chamfered pockets at the two ends and 12 screw bores. |
 
 ## Upgrade check
 

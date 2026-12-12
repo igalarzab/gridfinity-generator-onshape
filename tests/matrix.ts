@@ -14,8 +14,9 @@ export const defaults = {
 export type Case = {
     id: string;
     name: string;
-    params: Partial<typeof defaults>;
+    params: Partial<typeof defaults> & { baseMagnetPlacement?: string };
     size: number[];
+    recordedVolume?: number;
     centerZ?: number;
     labelZ?: number;
     holes?: string;
@@ -24,7 +25,15 @@ export type Case = {
 
 export const matrix: Case[] = cases;
 const geometry = readFileSync(new URL('./geometry.fs', import.meta.url), 'utf8');
-const enums = { fillType: 'FillType', lipShape: 'TopLipShape', fingerSlideType: 'FingerSlideType' };
+export const enums = {
+    fillType: 'FillType', lipShape: 'TopLipShape', fingerSlideType: 'FingerSlideType',
+    baseMagnetPlacement: 'MagnetPlacement',
+};
+
+export function casesFor(source: string) {
+    // Older references have no placement enum. Keep testing their default pattern.
+    return source.includes('export enum MagnetPlacement') ? matrix : matrix.filter(t => !t.params.baseMagnetPlacement);
+}
 
 function definition(test: Case) {
     const fields = Object.entries({ ...defaults, ...test.params }).map(([key, value]) => {
@@ -36,14 +45,21 @@ function definition(test: Case) {
     return '{' + fields.join(', ') + '}';
 }
 
-export function testStudio(source: string, run: number) {
+export function generatorSource(source: string) {
     // The icon is a blob local to the production document.
     const generator = source.replace(/^icon::import\(.*\);$/m, '').replace(", 'Icon': icon::BLOB_DATA", '');
     if (generator.includes('icon::') || !generator.includes('export const gridfinityBin = defineFeature')) {
         throw new Error('Review the Feature Studio imports and gridfinityBin entry point before uploading');
     }
 
-    return generator + `
+    return generator;
+}
+
+export function testStudio(source: string, run: number) {
+    const cases = casesFor(source);
+    const probes = cases.map(test => measurements(test).rays);
+    return generatorSource(source) + `
+${geometry}
 annotation { "Feature Type Name" : "Gridfinity regression" }
 export const gridfinityRegression = defineFeature(function(context is Context, id is Id, definition is map)
     precondition {
@@ -51,10 +67,11 @@ export const gridfinityRegression = defineFeature(function(context is Context, i
         isInteger(definition.caseNumber, POSITIVE_COUNT_BOUNDS);
     }
     {
-        const cases = [${matrix.map(definition).join(',\n')}];
+        const cases = [${cases.map(definition).join(',\n')}];
         gridfinityBin(context, id + "bin", cases[definition.caseNumber - 1]);
-        setVariable(context, "gridfinityRun", ${run});
-        setVariable(context, "gridfinityCase", definition.caseNumber);
+        const probes = ${JSON.stringify(probes)};
+        const results = measureBin(context, ${run}, definition.caseNumber, probes[definition.caseNumber - 1]);
+        setVariable(context, "gridfinityMeasurements", "[" ~ join(results, ",") ~ "]");
     }
 );
 `;
@@ -68,29 +85,33 @@ function hardware(test: Case, probes: Probe[]) {
     const screws = test.holes === 'screws' || test.holes === 'both';
     const radius = p.baseMagnetDiameter / 2;
     const inset = p.unitSize / 2 - 8;
-    const chamfer = test.chamfer ?? 0;
+    const placement = p.baseMagnetPlacement;
     for (let row = 0; row < p.rows; row++) {
         for (let col = 0; col < p.columns; col++) {
             const cx = (col - (p.columns - 1) / 2) * p.unitSize;
             const cy = (row - (p.rows - 1) / 2) * p.unitSize;
-            function bottom(x: number, y: number, z: number) {
-                probes.push({ name: 'bottom at ' + x + ', ' + y, ray: [x, y, -1, 0, 0, 1], expected: z + 1 });
+            function bottom(x: number, y: number, z: number, label = 'bottom') {
+                probes.push({ name: label + ' at ' + x + ', ' + y, ray: [x, y, -1, 0, 0, 1], expected: z + 1 });
             }
             bottom(cx, cy, 0);
             if (test.holes === 'none') {
                 for (const x of [-2, 2]) for (const y of [-2, 2]) bottom(cx + x, cy + y, 0);
                 continue;
             }
+            const perimeter = row === 0 || row === p.rows - 1 || col === 0 || col === p.columns - 1;
             for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
                 const x = cx + sx * inset;
                 const y = cy + sy * inset;
-                const pocket = magnets ? p.baseMagnetDepth : 0;
-                bottom(x, y, screws ? p.baseScrewDepth : pocket);
+                const corner = col === (sx < 0 ? 0 : p.columns - 1) && row === (sy < 0 ? 0 : p.rows - 1);
+                const selected = (placement !== 'OUTER_CORNERS' || corner) && (placement !== 'PERIMETER_CELLS' || perimeter);
+                const pocket = magnets && selected ? p.baseMagnetDepth : 0;
+                const chamfer = pocket ? test.chamfer ?? 0 : 0;
+                bottom(x, y, screws ? p.baseScrewDepth : pocket, 'bottom center');
                 bottom(x + sx * 1.45, y, screws ? p.baseScrewDepth : pocket);
-                bottom(x + sx * 1.55, y, pocket);
+                bottom(x + sx * 1.55, y, pocket, 'bottom pocket');
                 bottom(x + sx * (radius - 0.05), y, pocket);
                 bottom(x + sx * (radius + chamfer + 0.05), y, 0);
-                if (chamfer) bottom(x + sx * (radius + chamfer / 2), y, chamfer / 2);
+                if (test.chamfer) bottom(x + sx * (radius + test.chamfer / 2), y, chamfer / 2);
                 if (p.baseMagnetEasyRemover && magnets) {
                     const d = (radius + 0.6) / Math.SQRT2;
                     bottom(x - sx * d, y - sy * d, pocket);
@@ -133,7 +154,7 @@ export function measurements(test: Case) {
     }
     if (test.holes) hardware(test, probes);
     return {
-        script: geometry.replace('PROBES', JSON.stringify(probes.map(p => p.ray))),
+        rays: probes.map(p => p.ray),
         names: ['min X', 'min Y', 'min Z', 'max X', 'max Y', 'max Z', ...probes.map(p => p.name)],
         expected: [-width / 2, -depth / 2, 0, width / 2, depth / 2, height, ...probes.map(p => p.expected)],
     };
@@ -150,8 +171,11 @@ export function compare(test: Case, actual: number[], baseline?: number[]) {
     if (!valid(actual)) {
         return ['Invalid geometry measurements or nonpositive volume'];
     }
-    if (baseline && Math.abs(actual[0] - baseline[0]) > 0.01) {
-        errors.push('Volume changed from ' + baseline[0] + ' to ' + actual[0] + ' mm³');
+    const volume = baseline?.[0] ?? test.recordedVolume;
+    // Recorded volumes can vary slightly across Onshape evaluation methods.
+    const tolerance = baseline ? 0.01 : 0.05;
+    if (volume !== undefined && Math.abs(actual[0] - volume) > tolerance) {
+        errors.push('Volume changed from ' + volume + ' to ' + actual[0] + ' mm³');
     }
     for (const [i, value] of actual.slice(1).entries()) {
         const target = expected[i] ?? baseline?.[i + 1];

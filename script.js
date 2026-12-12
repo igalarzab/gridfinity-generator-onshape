@@ -67,6 +67,16 @@ const Dims = {
  *
  */
 
+export enum MagnetPlacement {
+    annotation { 'Name' : 'All Cells' }
+    ALL_CELLS,
+    annotation { 'Name' : 'Perimeter Cells' }
+    PERIMETER_CELLS,
+    annotation { 'Name' : 'Outer Corners' }
+    OUTER_CORNERS
+}
+
+
 export enum TopLipShape {
     SHARP, ROUNDED
 }
@@ -149,6 +159,9 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
         if (definition.magnets) {
             annotation { 'Group Name' : '', 'Collapsed By Default' : true, 'Driving Parameter' : 'magnets' }
             {
+                annotation { 'Name' : 'Magnet Placement', 'Default' : MagnetPlacement.ALL_CELLS }
+                definition.baseMagnetPlacement is MagnetPlacement;
+
                 annotation { 'Name' : 'Easy Remover',  'Default': true }
                 definition.baseMagnetEasyRemover is boolean;
 
@@ -271,7 +284,8 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
 
         // Rename the bin
         renamePart(context, base.id, 'Gridfinity Bin ' ~ definition.rows ~ 'x' ~ definition.columns);
-    }
+    },
+    { 'baseMagnetPlacement' : MagnetPlacement.ALL_CELLS }
 );
 
 
@@ -352,13 +366,9 @@ function baseCreate(context is Context, definition is map, id is Id) {
         layer3Extrude,
     ]);
 
-    if (definition.magnets) {
-        baseCreateHoles(context, definition, id, basePart, 'Magnets', {
-            diameter: definition.baseMagnetDiameter,
-            depth: definition.baseMagnetDepth,
-            easyRemover: definition.baseMagnetEasyRemover,
-            leadInSize: definition.baseMagnetLeadIn ? definition.baseMagnetLeadInSize : undefined,
-        });
+    // Only holes shared by every cell belong in the pattern seed.
+    if (definition.magnets && definition.baseMagnetPlacement == MagnetPlacement.ALL_CELLS) {
+        baseCreateMagnets(context, definition, id, basePart);
     }
 
     if (definition.screws) {
@@ -408,6 +418,10 @@ function baseCreate(context is Context, definition is map, id is Id) {
         layer4Extrude,
     ]);
 
+    if (definition.magnets && definition.baseMagnetPlacement != MagnetPlacement.ALL_CELLS) {
+        baseCreateMagnets(context, definition, id, basePart);
+    }
+
     // Remove sketches that are no longer needed
     removeBodies(context, id + 'DeleteBaseSketches', [baseSketch.id, layer4Sketch.id]);
 
@@ -435,13 +449,26 @@ function baseSketch(context is Context, definition is map, id is Id) {
 }
 
 
+function baseCreateMagnets(context is Context, definition is map, id is Id, base is map) {
+    // Match the depth of the seed cut, which stops before the shared fourth layer.
+    const baseDepth = baseCalculateOffset() + Dims.baseLayer2Height;
+    baseCreateHoles(context, definition, id, base, 'Magnets', {
+        placement: definition.baseMagnetPlacement,
+        diameter: definition.baseMagnetDiameter,
+        depth: min(definition.baseMagnetDepth, baseDepth),
+        easyRemover: definition.baseMagnetEasyRemover,
+        leadInSize: definition.baseMagnetLeadIn ? definition.baseMagnetLeadInSize : undefined,
+    });
+}
+
+
 function baseCreateHoles(context is Context, definition is map, id is Id, base is map, name is string, config is map) {
     const radius = config.diameter / 2;
     if (!baseHasEnoughSizeForHoles(definition, radius, config.easyRemover)) {
         return;
     }
 
-    const sketch = baseHolesSketch(context, definition, id + name, base, radius, config.easyRemover);
+    const sketch = baseHolesSketch(context, definition, id + name, base, radius, config);
     const holes = wallExtrude(context, id + (name ~ 'Extrude'), sketch.region, {
         depth: config.depth,
     });
@@ -450,55 +477,82 @@ function baseCreateHoles(context is Context, definition is map, id is Id, base i
     subtractParts(context, holeId, base.id, [holes.id]);
 
     if (config.leadInSize != undefined) {
-        baseCreateMagnetLeadIn(context, id, base, holeId, radius, config.leadInSize);
+        baseCreateMagnetLeadIn(context, id, holeId, radius, config.leadInSize);
     }
 
     removeBodies(context, id + ('Delete' ~ name ~ 'Sketch'), [sketch.id]);
 }
 
 
-function baseHolesSketch(context is Context, definition is map, id is Id, base is map, radius is ValueWithUnits, easyRemover is boolean) {
+function baseHolesSketch(context is Context, definition is map, id is Id, base is map, radius is ValueWithUnits, config is map) {
     const sketchId = id + 'Sketch';
-
-    // Create a plane in the center of the base to make maths for the magnets simpler
-    const tangentPlane = evFaceTangentPlane(context, {
-        'face': findFace(context, base.id, Orientation.BOTTOM),
-        'parameter': vector(0.5, 0.5),
-    });
-
-    const sketch = newSketchOnPlane(context, sketchId, {
-        'sketchPlane' : tangentPlane,
-    });
-
     const bottomSize = baseCalculateBottomSize(definition);
-    const x =  (bottomSize / 2) - Dims.baseHoleClearance;
-    const y = -(bottomSize / 2) + Dims.baseHoleClearance;
-
-    skCircle(sketch, 'topRight',    { 'center': vector(x, x), 'radius': radius });
-    skCircle(sketch, 'bottomRight', { 'center': vector(x, y), 'radius': radius });
-    skCircle(sketch, 'topLeft',     { 'center': vector(y, x), 'radius': radius });
-    skCircle(sketch, 'bottomLeft',  { 'center': vector(y, y), 'radius': radius });
-
-    if (easyRemover) {
-        const p = radius * (sqrt(2) / 2);
-        const r = Dims.baseHoleRemoverRadius;
-
-        skCircle(sketch, 'topRightRemover',    { 'center': vector(x-p, x-p), 'radius': r });
-        skCircle(sketch, 'bottomRightRemover', { 'center': vector(x-p, y+p), 'radius': r });
-        skCircle(sketch, 'topLeftRemover',     { 'center': vector(y+p, x-p), 'radius': r });
-        skCircle(sketch, 'bottomLeftRemover',  { 'center': vector(y+p, y+p), 'radius': r });
+    const offset = bottomSize / 2 - Dims.baseHoleClearance;
+    var sketch;
+    if (config.placement == undefined || config.placement == MagnetPlacement.ALL_CELLS) {
+        const tangentPlane = evFaceTangentPlane(context, {
+            'face': findFace(context, base.id, Orientation.BOTTOM),
+            'parameter': vector(0.5, 0.5),
+        });
+        sketch = newSketchOnPlane(context, sketchId, { 'sketchPlane' : tangentPlane });
+        sketchHoleGroup(sketch, '', vector(0, 0) * millimeter, vector(offset, offset), radius, config.easyRemover);
+    } else {
+        sketch = newSketch(context, sketchId, { 'sketchPlane' : Planes.top });
+        sketchSelectedMagnets(sketch, definition, radius, offset);
     }
 
     skSolve(sketch);
-
     return { 'id': sketchId, 'region': qSketchRegion(sketchId, false) };
 }
 
 
-function baseCreateMagnetLeadIn(context is Context, id is Id, base is map, magnetHoleId is Id, magnetRadius is ValueWithUnits, leadInSize is ValueWithUnits) {
-    const bottomLoop = qLoopEdges(findFace(context, base.id, Orientation.BOTTOM));
+function sketchSelectedMagnets(sketch is Sketch, definition is map, radius is ValueWithUnits, offset is ValueWithUnits) {
+    const firstCenter = vector(1, 1) * (baseCalculateBottomSize(definition) / 2);
+    const lastColumn = definition.columns - 1;
+    const lastRow = definition.rows - 1;
+    const easyRemover = definition.baseMagnetEasyRemover;
+    const corner = vector(offset, offset);
+
+    if (definition.baseMagnetPlacement == MagnetPlacement.OUTER_CORNERS) {
+        const halfSpan = vector(lastColumn, lastRow) * (definition.unitSize / 2);
+        sketchHoleGroup(sketch, '', firstCenter + halfSpan, corner + halfSpan, radius, easyRemover);
+        return;
+    }
+
+    for (var row = 0; row <= lastRow; row += 1) {
+        for (var col = 0; col <= lastColumn; col += 1) {
+            if (row == 0 || row == lastRow || col == 0 || col == lastColumn) {
+                const center = firstCenter + vector(col, row) * definition.unitSize;
+                sketchHoleGroup(sketch, 'cell' ~ row ~ '_' ~ col, center, corner, radius, easyRemover);
+            }
+        }
+    }
+}
+
+
+function sketchHoleGroup(sketch is Sketch, prefix is string, center is Vector, offset is Vector, radius is ValueWithUnits, easyRemover is boolean) {
+    for (var sx in [-1, 1]) {
+        for (var sy in [-1, 1]) {
+            const name = prefix ~ (sy > 0 ? 'top' : 'bottom') ~ (sx > 0 ? 'Right' : 'Left');
+            const point = center + vector(sx * offset[0], sy * offset[1]);
+            skCircle(sketch, name, { 'center': point, 'radius': radius });
+            if (easyRemover) {
+                skCircle(sketch, name ~ 'Remover', {
+                    'center': point - vector(sx, sy) * (radius / sqrt(2)),
+                    'radius': Dims.baseHoleRemoverRadius
+                });
+            }
+        }
+    }
+}
+
+
+function baseCreateMagnetLeadIn(context is Context, id is Id, magnetHoleId is Id, magnetRadius is ValueWithUnits, leadInSize is ValueWithUnits) {
     const magnetHoleEdges = qCreatedBy(magnetHoleId + 'Subtract', EntityType.EDGE);
-    const magnetEntryEdges = qIntersection(bottomLoop, magnetHoleEdges);
+    const magnetEntryEdges = qCoincidesWithPlane(magnetHoleEdges, evPlane(context, { 'face': Planes.top }));
+    if (isQueryEmpty(context, magnetEntryEdges)) {
+        return;
+    }
 
     opChamfer(context, id + 'MagnetsLeadIn', {
         'entities' : magnetEntryEdges,

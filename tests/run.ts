@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { matrix, compare, measurements } from './matrix.ts';
+import { casesFor, matrix, compare, measurements } from './matrix.ts';
 import { openFixture, request, setup } from './onshape.ts';
 
 type Result = { values: number[]; image?: string };
@@ -8,7 +8,7 @@ type Result = { values: number[]; image?: string };
 async function measure(upload: Awaited<ReturnType<typeof openFixture>>, source: string, images: boolean) {
     const generate = await upload(source);
     const results = new Map<string, Result>();
-    for (const [i, test] of matrix.entries()) {
+    for (const [i, test] of casesFor(source).entries()) {
         try {
             results.set(test.id, await generate(test, i + 1, images));
         } catch (error) {
@@ -33,6 +33,7 @@ async function run() {
     const ref = process.env.GRIDFINITY_BASE || 'origin/main';
     const base = execFileSync('git', ['show', '--no-textconv', '--end-of-options', ref + ':script.js'], { encoding: 'utf8' });
     const candidate = readFileSync('script.js', 'utf8');
+    if (casesFor(candidate).length !== matrix.length) throw new Error('Candidate lacks magnet placement support.');
     const upload = await openFixture(documentId, request, isPublic);
     const changed = base !== candidate;
     console.log(changed ? 'Measuring reference ' + ref : 'Source matches ' + ref + ', running absolute checks only');
@@ -54,7 +55,9 @@ async function run() {
         const metrics = ['volume (mm³)', ...measurements(test).names];
         report.push({ case: label, errors, metrics, reference: before?.values, candidate: after.values });
         if (images) {
-            html += '<h2>' + label.replaceAll('&', '&amp;').replaceAll('<', '&lt;') + '</h2>' + render(before?.image) + render(after.image);
+            html += '<h2>' + label.replaceAll('&', '&amp;').replaceAll('<', '&lt;') + '</h2>';
+            if (changed && !before) html += '<p>New case. Candidate only.</p>';
+            html += render(before?.image) + render(after.image);
         }
     }
     writeFileSync('test-results/measurements.json', JSON.stringify(report, null, 2));

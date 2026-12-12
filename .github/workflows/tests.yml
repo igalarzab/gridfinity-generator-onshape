@@ -3,6 +3,11 @@ name: Gridfinity tests
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      base:
+        description: Reference Git revision for the full geometry comparison
+        default: HEAD^1
+        type: string
 
 permissions:
   contents: read
@@ -20,20 +25,27 @@ jobs:
       - run: node --test tests/*.test.ts
 
   onshape:
+    name: ${{ github.event_name == 'pull_request' && 'preview' || 'geometry' }}
     needs: offline
+    permissions:
+      contents: read
+      pull-requests: read
     if: >-
       vars.ONSHAPE_TEST_DOCUMENT != '' &&
       github.actor == github.repository_owner &&
+      github.triggering_actor == github.repository_owner &&
       (vars.ONSHAPE_PUBLIC_TESTS != 'true' || github.event.repository.private == false) &&
       ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
        (github.event_name == 'pull_request' &&
         github.event.pull_request.head.repo.full_name == github.repository &&
         github.event.pull_request.user.login == github.repository_owner))
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    environment: onshape-tests
+    timeout-minutes: 75
+    environment:
+      name: onshape-tests
+      url: ${{ steps.tests.outputs.url }}
     concurrency:
-      group: gridfinity-onshape
+      group: gridfinity-onshape-${{ github.event.pull_request.number || 'geometry' }}
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
@@ -43,15 +55,34 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: node tests/run.ts --images
+      - name: Verify the preview is for the current PR head
+        if: github.event_name == 'pull_request'
         env:
-          GRIDFINITY_BASE: ${{ github.event.pull_request.base.sha || 'HEAD^1' }}
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq 'select(.state == "open") | .head.sha')
+          if [[ -z "$head" || "$head" != "$EXPECTED_SHA" ]]; then
+            echo "::error::Preview stopped. Run the workflow for the latest commit of an open PR."
+            exit 1
+          fi
+      - id: tests
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            node tests/run.ts --images
+          else
+            node tests/preview.ts
+          fi
+        env:
+          GRIDFINITY_PR: ${{ github.event.pull_request.number }}
+          GRIDFINITY_BASE: ${{ inputs.base || 'HEAD^1' }}
           ONSHAPE_PUBLIC_TESTS: ${{ vars.ONSHAPE_PUBLIC_TESTS }}
           ONSHAPE_TEST_DOCUMENT: ${{ vars.ONSHAPE_TEST_DOCUMENT }}
           ONSHAPE_ACCESS_KEY: ${{ secrets.ONSHAPE_ACCESS_KEY }}
           ONSHAPE_SECRET_KEY: ${{ secrets.ONSHAPE_SECRET_KEY }}
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && github.event_name == 'workflow_dispatch'
         with:
           name: gridfinity-regression
           path: test-results/

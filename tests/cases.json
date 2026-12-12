@@ -14,5 +14,9 @@
   { "id": "M", "name": "Removers prevent pockets", "params": { "unitSize": 23.5, "magnets": true, "screws": true, "baseMagnetEasyRemover": true }, "size": [23, 23, 46.4], "holes": "screws" },
   { "id": "N", "name": "Narrow base without removers", "params": { "unitSize": 23.5, "magnets": true, "screws": true }, "size": [23, 23, 46.4], "holes": "both" },
   { "id": "O", "name": "Minimum pitch skips both patterns", "params": { "unitSize": 12, "magnets": true, "screws": true }, "size": [11.5, 11.5, 46.4], "holes": "none" },
-  { "id": "P", "name": "2U rounded slide corner check", "params": { "height": 2, "fingerSlide": true, "label": true }, "size": [41.5, 41.5, 18.4] }
+  { "id": "P", "name": "2U rounded slide corner check", "params": { "height": 2, "fingerSlide": true, "label": true }, "size": [41.5, 41.5, 18.4] },
+  { "id": "Q", "name": "Default placement on all cells", "params": { "rows": 3, "columns": 3, "magnets": true }, "size": [125.5, 125.5, 46.4], "holes": "magnets" },
+  { "id": "R", "recordedVolume": 125252.926, "name": "Perimeter cells with lead-ins and screws", "params": { "rows": 3, "columns": 3, "magnets": true, "baseMagnetPlacement": "PERIMETER_CELLS", "baseMagnetLeadIn": true, "screws": true }, "size": [125.5, 125.5, 46.4], "holes": "both", "chamfer": 0.2 },
+  { "id": "S", "recordedVolume": 127943.518, "name": "Four outer magnets with removers", "params": { "rows": 3, "columns": 3, "magnets": true, "baseMagnetPlacement": "OUTER_CORNERS", "baseMagnetEasyRemover": true }, "size": [125.5, 125.5, 46.4], "holes": "magnets" },
+  { "id": "T", "recordedVolume": 38114.766, "name": "Single row with corner magnets at custom pitch", "params": { "columns": 3, "unitSize": 35, "magnets": true, "baseMagnetPlacement": "OUTER_CORNERS", "screws": true, "baseMagnetLeadIn": true }, "size": [104.5, 34.5, 46.4], "holes": "both", "chamfer": 0.2 }
 ]

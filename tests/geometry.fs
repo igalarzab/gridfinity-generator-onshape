@@ -1,7 +1,7 @@
-function(context is Context, queries is map) {
+function measureBin(context is Context, run is number, caseNumber is number, probes is array) returns array {
     const solids = qAllSolidBodies();
     const count = size(evaluateQuery(context, solids));
-    var results = [getVariable(context, "gridfinityRun"), getVariable(context, "gridfinityCase"), count];
+    var results = [run, caseNumber, count];
     if (count != 1) {
         return results;
     }
@@ -15,7 +15,7 @@ function(context is Context, queries is map) {
     }
 
     const faces = qOwnedByBody(solids, EntityType.FACE);
-    for (var probe in PROBES) {
+    for (var probe in probes) {
         const hits = evRaycast(context, {
             "entities" : faces,
             "ray" : line(vector(probe[0], probe[1], probe[2]) * millimeter,
