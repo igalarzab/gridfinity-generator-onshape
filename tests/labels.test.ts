@@ -28,7 +28,7 @@ function labelOrigin(labelAlignment: keyof typeof alignment, labelLength: number
 test('label alignment comes first and only partial shelves show length', () => {
     const group = source.slice(source.indexOf('if (definition.label)'), source.indexOf("'Add Finger Slide'"));
     const fields = Array.from(group.matchAll(/'Name' : '([^']+)'/g), match => match[1]);
-    assert.deepEqual(fields, ['Alignment', 'Length', 'Depth', 'Vertical Offset']);
+    assert.deepEqual(fields, ['Alignment', 'Length', 'Label Placement', 'Depth', 'Vertical Offset']);
     assert.match(group, /if \(definition\.labelAlignment != LabelAlignment\.FULL_WIDTH\) \{\s*annotation \{ 'Name' : 'Length'/);
 });
 

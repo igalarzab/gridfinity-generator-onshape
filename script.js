@@ -87,9 +87,9 @@ export enum FillType {
 
 
 export enum LabelPlacement {
-    annotation { 'Name' : 'Every Compartment' }
+    annotation { 'Name' : 'Label Each Compartment' }
     EVERY_COMPARTMENT,
-    annotation { 'Name' : 'Back Row Only' }
+    annotation { 'Name' : 'Label Back Row Only' }
     BACK_ROW_ONLY
 }
 
@@ -115,9 +115,9 @@ export enum DividerHeightMode {
 
 
 export enum FingerSlidePlacement {
-    annotation { 'Name' : 'Front Only' }
+    annotation { 'Name' : 'Slide in Front Row Only' }
     FRONT_ONLY,
-    annotation { 'Name' : 'Every Row' }
+    annotation { 'Name' : 'Slide in Every Row' }
     EVERY_ROW
 }
 
@@ -263,42 +263,6 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
         }
 
         if (!definition.filled) {
-            annotation { 'Name' : 'Add Label', 'Default': true }
-            definition.label is boolean;
-
-            if (definition.label) {
-                annotation { 'Group Name' : '', 'Collapsed By Default' : true, 'Driving Parameter' : 'label' }
-                {
-                    annotation { 'Name' : 'Alignment', 'Default' : LabelAlignment.FULL_WIDTH }
-                    definition.labelAlignment is LabelAlignment;
-
-                    if (definition.labelAlignment != LabelAlignment.FULL_WIDTH) {
-                        annotation { 'Name' : 'Length' }
-                        isLength(definition.labelLength, { (millimeter): LABEL_LENGTH_RANGE } as LengthBoundSpec);
-                    }
-
-                    annotation { 'Name' : 'Depth' }
-                    isLength(definition.labelWidth, { (millimeter): LABEL_WIDTH_RANGE } as LengthBoundSpec);
-
-                    annotation { 'Name' : 'Vertical Offset' }
-                    isLength(definition.labelOffset, { (millimeter): LABEL_OFFSET_RANGE } as LengthBoundSpec);
-                }
-            }
-
-            annotation { 'Name' : 'Add Finger Slide', 'Default': true }
-            definition.fingerSlide is boolean;
-
-            if (definition.fingerSlide) {
-                annotation { 'Group Name' : '', 'Collapsed By Default' : true, 'Driving Parameter' : 'fingerSlide' }
-                {
-                    annotation { 'Name' : 'Shape', 'Default': FingerSlideType.ROUNDED }
-                    definition.fingerSlideType is FingerSlideType;
-
-                    annotation { 'Name' : 'Height' }
-                    isLength(definition.fingerSlideHeight, { (millimeter): FINGER_SLIDE_HEIGHT_RANGE } as LengthBoundSpec);
-                }
-            }
-
             annotation { 'Name' : 'Add Dividers', 'Default': false }
             definition.dividers is boolean;
 
@@ -322,18 +286,54 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
                         isLength(definition.dividerHeight, { (millimeter): DIVIDER_HEIGHT_RANGE } as LengthBoundSpec);
                     }
 
-                    if (definition.label) {
+                    annotation { 'Name' : 'Opening (W x D)', 'UIHint' : UIHint.READ_ONLY }
+                    definition.compartmentOpening is string;
+                }
+            }
+
+            annotation { 'Name' : 'Add Label', 'Default': true }
+            definition.label is boolean;
+
+            if (definition.label) {
+                annotation { 'Group Name' : '', 'Collapsed By Default' : true, 'Driving Parameter' : 'label' }
+                {
+                    annotation { 'Name' : 'Alignment', 'Default' : LabelAlignment.FULL_WIDTH }
+                    definition.labelAlignment is LabelAlignment;
+
+                    if (definition.labelAlignment != LabelAlignment.FULL_WIDTH) {
+                        annotation { 'Name' : 'Length' }
+                        isLength(definition.labelLength, { (millimeter): LABEL_LENGTH_RANGE } as LengthBoundSpec);
+                    }
+
+                    if (definition.dividers) {
                         annotation { 'Name' : 'Label Placement', 'Default' : LabelPlacement.EVERY_COMPARTMENT }
                         definition.labelPlacement is LabelPlacement;
                     }
 
-                    if (definition.fingerSlide) {
+                    annotation { 'Name' : 'Depth' }
+                    isLength(definition.labelWidth, { (millimeter): LABEL_WIDTH_RANGE } as LengthBoundSpec);
+
+                    annotation { 'Name' : 'Vertical Offset' }
+                    isLength(definition.labelOffset, { (millimeter): LABEL_OFFSET_RANGE } as LengthBoundSpec);
+                }
+            }
+
+            annotation { 'Name' : 'Add Finger Slide', 'Default': true }
+            definition.fingerSlide is boolean;
+
+            if (definition.fingerSlide) {
+                annotation { 'Group Name' : '', 'Collapsed By Default' : true, 'Driving Parameter' : 'fingerSlide' }
+                {
+                    annotation { 'Name' : 'Shape', 'Default': FingerSlideType.ROUNDED }
+                    definition.fingerSlideType is FingerSlideType;
+
+                    if (definition.dividers) {
                         annotation { 'Name' : 'Finger Slide Placement', 'Default' : FingerSlidePlacement.FRONT_ONLY }
                         definition.fingerSlidePlacement is FingerSlidePlacement;
                     }
 
-                    annotation { 'Name' : 'Opening (W x D)', 'UIHint' : UIHint.READ_ONLY }
-                    definition.compartmentOpening is string;
+                    annotation { 'Name' : 'Height' }
+                    isLength(definition.fingerSlideHeight, { (millimeter): FINGER_SLIDE_HEIGHT_RANGE } as LengthBoundSpec);
                 }
             }
         }

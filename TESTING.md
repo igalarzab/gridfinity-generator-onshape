@@ -172,7 +172,7 @@ Measure openings between straight walls, away from the label and slide.
   39.33 x 60 mm. Set Custom to 15 mm. All walls should end at Z = 22 and
   shelves at Z = 21.5 with a 0.5 mm offset. A 34 mm divider must fail with
   the stacking lip and fit without it. Restore Full Height.
-- Enable the 10 mm finger slide. Compare Front Only and Every Row using
+- Enable the 10 mm finger slide. Compare Slide in Front Row Only and Slide in Every Row using
   both slide shapes. In a section through each opening, verify a 10 mm
   radius or equal 10 mm chamfer at every front edge. Check three rows too.
   Custom 9 mm must flag the 10 mm internal slide. Check one row remains
@@ -193,16 +193,20 @@ Measure openings between straight walls, away from the label and slide.
 
 ## Label shelves
 
-Expand **Add Label** in the PR preview. Check that **Alignment** is first and
-defaults to **Full Width**, followed by **Depth** and **Vertical Offset**.
-Check **Label Placement** under **Add Dividers** with labels on. Choosing
+Enable and expand **Add Label** and **Add Finger Slide**. With **Add Dividers**
+off, neither section should show placement. Turn dividers on and check that
+**Label Each Compartment** appears under **Add Label** and **Slide in Front Row Only**
+under **Add Finger Slide**. Disable each feature separately and verify the
+other feature keeps its selector. Turn dividers off to hide both selectors.
+
+Under **Add Label**, **Alignment** comes first and defaults to **Full Width**. Choosing
 **Left**, **Center** or **Right** should reveal **Length** just below **Alignment**.
 Look down with the front at the bottom, so left is negative X. Measure the shelf
 along the straight back wall, clear of the corner fillets.
 
 On a 1x1x6 with 2x2 compartments and standard settings, switch from Full
 Width to Left. Expect 13.25 mm. Set 12 mm, change alignment and check it
-stays at 12 mm. Back Row Only should leave two shelves. Set compartment
+stays at 12 mm. Label Back Row Only should leave two shelves. Set compartment
 columns to one and verify that one back shelf remains.
 
 | Case | Size | Changes from setup | Check |

@@ -11,6 +11,14 @@ test('dividers default to off in the dialog and for existing FeatureScript calle
     assert.match(source, /'dividers'\s*:\s*false/);
 });
 
+test('placement selectors belong to their own feature groups and require dividers', () => {
+    const labels = source.slice(source.indexOf("if (definition.label)"), source.indexOf("'Add Finger Slide'"));
+    const slides = source.slice(source.indexOf("if (definition.fingerSlide)"), source.indexOf("'Advanced Config'"));
+    assert.match(labels, /if \(definition\.dividers\) \{\s*annotation \{[^}]+\}\s*definition\.labelPlacement is LabelPlacement;/);
+    assert.match(slides, /if \(definition\.dividers\) \{\s*annotation \{[^}]+\}\s*definition\.fingerSlidePlacement is FingerSlidePlacement;/);
+    assert.equal(source.match(/definition\.(?:label|fingerSlide)Placement is /g)?.length, 2);
+});
+
 test('the editable preview sends unitless compartment counts and a length for thickness', () => {
     const params = new Map(previewParameters('test').map(p => [p.parameterId, p]));
     assert.equal(params.get('filled')?.value, false);

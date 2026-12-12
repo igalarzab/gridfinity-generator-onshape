@@ -22,10 +22,6 @@ the bins or fill them to the top so you can cut shapes into them.
   before shelves and slides. **Divider Height** defaults to **Full Height**.
   Choose **Custom** for a height from the floor of at least 1 mm up to
   the underside of the lip or rim. Compartment shelves follow the divider height.
-  With finger slides enabled, use **Finger Slide Placement** under **Add Dividers**
-  to choose **Front Only** (default) or **Every Row**. The options give the same
-  result with a single row. An internal slide must fit the divider height and be
-  shorter than the opening depth.
   Use 1 for an undivided direction. **Divider Thickness** defaults to 1.6 mm
   and accepts 1.2 to 10 mm. Leave at least 2.55 mm between walls. Full-height dividers
   stop below the stacking lip or sit flush with the rim on lipless bins.
@@ -44,13 +40,17 @@ the bins or fill them to the top so you can cut shapes into them.
   and must fit between the corner fillets (1 to 33.2 mm on a standard 1x1).
   With dividers, alignment and length apply to each compartment, leaving
   2.55 mm at both ends for the corner fillets on partial shelves.
-  For multiple rows, **Add Dividers > Label Placement** selects **Every Compartment**
-  (default) or **Back Row Only**. **Depth** controls how far the shelf
+  Enable **Add Dividers** to show **Label Placement** under **Add Label**.
+  Choose **Label Each Compartment** (default) or **Label Back Row Only**.
+  **Depth** controls how far the shelf
   projects into the bin. **Vertical Offset** lowers it. The FeatureScript
   keys remain `labelWidth` and `labelOffset`. Set `labelPlacement` to
   `LabelPlacement.BACK_ROW_ONLY` for the rear row. For partial shelves,
   callers should supply a fitting `labelLength` if 30 mm is too long.
-* Create two types of finger slides (chamfer or fillet)
+* Create a chamfered or rounded finger slide. With **Add Dividers** enabled,
+  **Add Finger Slide > Finger Slide Placement** offers **Slide in Front Row Only**
+  (default) or **Slide in Every Row**. Both give the same result with one row.
+  An internal slide must fit the divider height and be shorter than the opening depth.
 
 For a 15 mm divider with a slide at the front of each row, use the following
 FeatureScript inputs on a hollow bin with multiple compartment rows.
