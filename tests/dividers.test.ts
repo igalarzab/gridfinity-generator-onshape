@@ -57,14 +57,15 @@ const startBody = source.match(/function partialLabelStart\(.*?\) returns ValueW
 const labels = new Script('function partialLabelStart(definition, left, right) ' + startBody + '\n(() => ' + labelBody + ')()');
 
 function shelves(columns: number, rows: number, thickness = 2, width = 13, offset = 0.5,
-    labelAlignment = 'FULL_WIDTH', labelLength = 30) {
+    labelAlignment = 'FULL_WIDTH', labelLength = 30, labelPlacement = 'EVERY_COMPARTMENT') {
     const pitch = [(122 + thickness) / columns, (122 + thickness) / rows];
     const layout = { height: 33.6, pitch, counts: [columns, rows], hollow: { firstCorner: [-61, -61], secondCorner: [61, 61] } };
     const calls: Record<string, unknown> = {};
     const capture = (name: string) => (_: unknown, _id: string, value: unknown) => { calls[name] = value; };
     const noop = () => {};
     labels.runInNewContext({
-        definition: { labelOffset: offset, labelWidth: width, dividerThickness: thickness, labelAlignment, labelLength },
+        definition: { labelOffset: offset, labelWidth: width, dividerThickness: thickness, labelAlignment, labelLength, labelPlacement },
+        LabelPlacement: { BACK_ROW_ONLY: 'BACK_ROW_ONLY' },
         layout, context: {}, id: 'labels', Dims: { unitHeight: 7, bodyInternalFillet: 2.55 }, millimeter: 1, meter: 1000,
         LabelAlignment: { FULL_WIDTH: 'FULL_WIDTH', LEFT: 'LEFT', RIGHT: 'RIGHT', CENTER: 'CENTER' },
         LABEL_LENGTH_RANGE: [1, 30, 100000], tolerantGreaterThan: (a: number, b: number) => a - b > 1e-9,
@@ -119,4 +120,13 @@ test('partial labels align within each compartment of the preview', () => {
         assert.equal(pattern.instanceCount * pattern.instanceCountTwo, 6);
     }
     assert.throws(() => shelves(3, 2, 2, 13, 0.5, 'RIGHT', 35), /fillets/);
+});
+
+test('back row only repeats across columns and skips a one-shelf pattern', () => {
+    const back = (columns: number) => shelves(columns, 3, 2, 13, 0.5, 'RIGHT', 15, 'BACK_ROW_ONLY');
+    assert.equal(back(3).pattern.instanceCountTwo, 1);
+    assert.equal(back(3).pattern.instanceCount, 3);
+    assert.equal(back(1).pattern, undefined);
+    assert.equal(back(1).sketch.sketchPlane[1], 61);
+    assert.equal(back(1).extrude.endDepth, 15);
 });

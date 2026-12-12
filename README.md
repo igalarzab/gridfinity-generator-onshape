@@ -29,7 +29,7 @@ the bins or fill them to the top so you can cut shapes into them.
   and accepts 1.2 to 10 mm. Leave at least 2.55 mm between walls. Full-height dividers
   stop below the stacking lip or sit flush with the rim on lipless bins.
   From 3U tall, **Add Label** gives each compartment its own shelf at the back.
-  **Width** and **Offset** apply to all shelves. The shelf projects at most
+  **Depth** and **Vertical Offset** apply to all shelves. The shelf projects at most
   halfway into the compartment and its sloped underside stops at the floor.
 * Choose where to place magnets, customise their size and add cutouts for easy removal
 * Choose screw positions independently of magnets and customise their size
@@ -38,11 +38,17 @@ the bins or fill them to the top so you can cut shapes into them.
 * Add a label shelf to a hollow bin at least 3 units tall. The first control under
   **Add Label** is **Alignment**, which defaults to **Full Width**. Choose **Left**,
   **Center** or **Right** as viewed from the front to show **Length**.
-  Length (default 30 mm) runs along the back wall
+  On first switching from Full Width, the dialog suggests up to 30 mm
+  based on the opening. Length runs along the back wall
   and must fit between the corner fillets (1 to 33.2 mm on a standard 1x1).
   With dividers, alignment and length apply to each compartment, leaving
   2.55 mm at both ends for the corner fillets on partial shelves.
-  **Width** controls how far the shelf projects into the bin. **Offset** lowers it.
+  For multiple rows, **Label Placement** selects **Every Compartment**
+  (default) or **Back Row Only**. **Depth** controls how far the shelf
+  projects into the bin. **Vertical Offset** lowers it. The FeatureScript
+  keys remain `labelWidth` and `labelOffset`. Set `labelPlacement` to
+  `LabelPlacement.BACK_ROW_ONLY` for the rear row. For partial shelves,
+  callers should supply a fitting `labelLength` if 30 mm is too long.
 * Create two types of finger slides (chamfer or fillet)
 
 ## Magnet and screw placement

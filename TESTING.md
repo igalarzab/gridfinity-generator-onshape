@@ -192,14 +192,20 @@ Measure openings between straight walls, away from the label and slide.
 ## Label shelves
 
 Expand **Add Label** in the PR preview. Check that **Alignment** is first and
-defaults to **Full Width**, followed by **Width** and **Offset**. Choosing
+defaults to **Full Width**. Check **Label Placement** on multi-row bins,
+then **Depth** and **Vertical Offset**. Choosing
 **Left**, **Center** or **Right** should reveal **Length** just below **Alignment**.
 Look down with the front at the bottom, so left is negative X. Measure the shelf
 along the straight back wall, clear of the corner fillets.
 
+On a 1x1x6 with 2x2 compartments and standard settings, switch from Full
+Width to Left. Expect 13.25 mm. Set 12 mm, change alignment and check it
+stays at 12 mm. Back Row Only should leave two shelves. Set compartment
+columns to one and verify that one back shelf remains.
+
 | Case | Size | Changes from setup | Check |
 | --- | --- | --- | --- |
-| L1 | 2x3x4 | Unit Size 35, wall 3, Width 8, Offset 1, Length 30 | Switch Alignment from Left to Center to Right. X spans -46.7 to -16.7, -15 to 15 and 16.7 to 46.7 respectively. Each shelf projects 8 from the back wall at Y = 31.75 and has its top at Z = 25.6. |
+| L1 | 2x3x4 | Unit Size 35, wall 3, Depth 8, Vertical Offset 1, Length 30 | Switch Alignment from Left to Center to Right. X spans -46.7 to -16.7, -15 to 15 and 16.7 to 46.7 respectively. Each shelf projects 8 from the back wall at Y = 31.75 and has its top at Z = 25.6. |
 | L2 | 1x1x6 | Right, Length 33.2 | Both ends meet the fillet tangencies at X = +/-16.6. Length 33.21 must flag Length. Switch to Full Width and check the shelf reaches both side walls. |
 | L3 | 2x1x6 | Rounded slide height 10, rounded lip, Left, Length 12 | Shelf sits opposite the slide at Z = 40.1, from X = -16.6 to -4.6. The right side stays open. |
 | L4 | 1x1x2 | Center, Length 40 | Regenerates without a shelf or length error. Raising height to 3 must flag Length. Disabling Add Label clears the error. |
