@@ -15,7 +15,7 @@ export type Case = {
     id: string;
     name: string;
     params: Partial<typeof defaults> & {
-        baseMagnetPlacement?: string; printClearance?: number;
+        baseMagnetPlacement?: string; printClearance?: number; lipTopNotches?: boolean;
         dividers?: boolean; compartmentRows?: number; compartmentColumns?: number;
         dividerThickness?: number; labelAlignment?: string; labelLength?: number;
     };
@@ -38,6 +38,7 @@ export const enums = {
 export function casesFor(source: string) {
     return matrix.filter(t =>
         (!t.params.baseMagnetPlacement || source.includes('export enum MagnetPlacement')) &&
+        (!t.params.lipTopNotches || source.includes('definition.lipTopNotches is boolean')) &&
         (!t.params.dividers || (source.includes('export enum LabelAlignment') &&
             source.includes('definition.dividers is boolean') && source.includes('isLength(definition.printClearance'))));
 }
@@ -168,6 +169,23 @@ export function measurements(test: Case) {
     if (test.id === 'P') {
         // Compare both front corners with the base commit, including the known 2U outlines.
         for (const x of [-17, -16, 16, 17]) for (const y of [-17, -16, -15]) top('corner ' + x + ', ' + y, x, y);
+    }
+    if (p.lipTopNotches) {
+        // At 1.2 mm in from the rim each curved stop is 2 mm wide.
+        const slope = height - (p.lipShape === 'ROUNDED' ? 0.65 : 1.2);
+        for (const side of [-1, 1]) {
+            for (const offset of [-1.1, -0.9, 0, 0.9, 1.1]) {
+                const z = Math.abs(offset) < 1 ? height : slope;
+                for (let col = 1; col < p.columns; col++) {
+                    top(`column ${col} wall ${side} offset ${offset}`,
+                        (col - p.columns / 2) * p.unitSize + offset, side * (depth / 2 - 1.2), z);
+                }
+                for (let row = 1; row < p.rows; row++) {
+                    top(`row ${row} wall ${side} offset ${offset}`,
+                        side * (width / 2 - 1.2), (row - p.rows / 2) * p.unitSize + offset, z);
+                }
+            }
+        }
     }
     if (test.holes) hardware(test, probes);
     return {

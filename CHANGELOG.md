@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
+- Enable `Anti-Slide Notches` under `Add Stackable Lip` to help smaller bins stay aligned on sharp or rounded rims. The stops follow grid seams without increasing bin height. Existing bins and callers default to off. The editable preview enables them. [#2](https://github.com/igalarzab/gridfinity-generator-onshape/issues/2)
 - Choose a custom divider height from the floor and read the opening width and depth. With dividers enabled, `Add Finger Slide` offers `Slide in Front Row Only` (default) or `Slide in Every Row`. Dividers still default to full height.
 - Enable `Add Dividers` on hollow bins to set compartment rows, columns and divider thickness independently of the base grid. Existing bins and FeatureScript callers keep an open cavity by default. With `Add Label` enabled on bins 3U or taller, each compartment gets its own shelf by default. Shelves extend at most halfway into each compartment.
 - Set `Screw Placement` independently to All Cells (default), Perimeter Cells or Outer Corners. Depth help explains the 4.75 mm base limit. Warnings identify skipped hole patterns.
@@ -24,7 +25,7 @@ All notable changes to this project are documented in this file.
 - Magnet pockets and screw holes now share the same fit checks, sketch creation, cutting and cleanup logic. [#8](https://github.com/igalarzab/gridfinity-generator-onshape/pull/8)
 - Fixed the nominal 8 mm hardware inset independently of the print clearance default. Existing magnet and screw positions stay unchanged.
 - Centralized the base and cavity dimensions, front wall allowance for finger slides, and body height used by the shell and label. [#9](https://github.com/igalarzab/gridfinity-generator-onshape/pull/9)
-- Added offline checks for the v3.0.0 dialog and expanded the manual suite from 16 to 22 cases covering magnet placement, 6 mm screw settings, partial labels, dividers and print clearance. Run the full comparison manually, locally or from GitHub Actions, before releases or significant changes. [#11](https://github.com/igalarzab/gridfinity-generator-onshape/pull/11)
+- Added offline checks for the v3.0.0 dialog and expanded the manual suite from 16 to 24 cases covering magnet placement, 6 mm screw settings, partial labels, dividers, print clearance and anti-slide notches. Run the full comparison manually, locally or from GitHub Actions, before releases or significant changes. [#11](https://github.com/igalarzab/gridfinity-generator-onshape/pull/11)
 - Reduced Onshape API usage by measuring bins during regeneration and building identical reference and candidate scripts only once.
 
 ### Fixed

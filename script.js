@@ -57,6 +57,8 @@ const Dims = {
     topStackableLipWidth: 2.6 * millimeter,
     topStackableLipHeight: 5.8 * millimeter,
     topStackableLipRoundedFillet: 0.5 * millimeter,
+    topLipNotchDepth: 1.5 * millimeter,
+    topLipNotchHeight: 1.9 * millimeter,
 };
 
 
@@ -258,6 +260,10 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
                 {
                     annotation { 'Name' : 'Shape', 'Default': TopLipShape.SHARP }
                     definition.lipShape is TopLipShape;
+
+                    annotation { 'Name' : 'Anti-Slide Notches', 'Default' : false,
+                        'Description' : 'Add stops between grid cells to keep smaller bins from sliding along the lip.' }
+                    definition.lipTopNotches is boolean;
                 }
             }
         }
@@ -390,6 +396,7 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
         renamePart(context, base.id, 'Gridfinity Bin ' ~ definition.rows ~ 'x' ~ definition.columns);
     },
     {
+        'lipTopNotches' : false,
         'baseScrewPlacement' : MagnetPlacement.ALL_CELLS,
         'baseMagnetPlacement' : MagnetPlacement.ALL_CELLS,
         'dividers' : false,
@@ -846,7 +853,75 @@ function topCreate(context is Context, definition is map, id is Id, body is map)
 
     removeBodies(context, id + 'DeleteLipSketch', [lipSketch.id]);
 
+    if (definition.lipTopNotches && (definition.columns > 1 || definition.rows > 1)) {
+        addLipNotches(context, id + 'Notches', definition, topId);
+    }
+
     return { 'id': topId };
+}
+
+
+function addLipNotches(context is Context, id is Id, definition is map, topId is Id) {
+    const footprint = binFootprint(definition);
+    const top = Dims.unitHeight + bodyHeight(definition) + Dims.topHeight;
+    const sketchId = id + 'Sketch';
+    const sketch = newSketchOnPlane(context, sketchId, {
+        'sketchPlane': plane(vector(0, 0, 1) * top, vector(0, 0, 1), vector(1, 0, 0))
+    });
+
+    // Keep the outside fillet intact. Only fill the slope inside the rim.
+    const root = definition.lipShape == TopLipShape.ROUNDED ? Dims.topStackableLipRoundedFillet : 0 * millimeter;
+    const low = footprint.firstCorner;
+    const high = footprint.secondCorner;
+    for (var col = 1; col < definition.columns; col += 1) {
+        const x = low[0] + col * definition.unitSize - definition.printClearance;
+        skLipNotch(sketch, 'front' ~ col, vector(x, low[1]), vector(0, 1), root);
+        skLipNotch(sketch, 'back' ~ col, vector(x, high[1]), vector(0, -1), root);
+    }
+    for (var row = 1; row < definition.rows; row += 1) {
+        const y = low[1] + row * definition.unitSize - definition.printClearance;
+        skLipNotch(sketch, 'left' ~ row, vector(low[0], y), vector(1, 0), root);
+        skLipNotch(sketch, 'right' ~ row, vector(high[0], y), vector(-1, 0), root);
+    }
+    skSolve(sketch);
+
+    const stops = id + 'Extrude';
+    opExtrude(context, stops, {
+        'entities': qSketchRegion(sketchId, false),
+        'direction': vector(0, 0, -1),
+        'endBound': BoundingType.BLIND,
+        'endDepth': Dims.topLipNotchHeight
+    });
+    mergeParts(context, id, [{ 'id': topId }, { 'id': stops }]);
+    removeBodies(context, id + 'DeleteSketch', [sketchId]);
+}
+
+
+// Follow the two neighboring foot corners at nominal pitch, leaving their print clearance free.
+function notchHalfWidth(depth is ValueWithUnits) returns ValueWithUnits {
+    const radius = Dims.bodyFillet;
+    const offset = 1 - depth / radius;
+    return radius * (1 - sqrt(1 - offset * offset));
+}
+
+
+function skLipNotch(sketch is Sketch, name is string, center is Vector, inward is Vector, root is ValueWithUnits) {
+    const tip = Dims.topLipNotchDepth;
+    const mid = (root + tip) / 2;
+    const along = vector(inward[1], -inward[0]);
+    const base = center + inward * root;
+    const end = center + inward * tip;
+    const wide = along * notchHalfWidth(root);
+    const narrow = along * notchHalfWidth(tip);
+    skLineSegment(sketch, name ~ 'Base', { 'start': base - wide, 'end': base + wide });
+    skLineSegment(sketch, name ~ 'Tip', { 'start': end - narrow, 'end': end + narrow });
+    for (var side in [-1, 1]) {
+        skArc(sketch, name ~ (side > 0 ? 'Plus' : 'Minus'), {
+            'start': base + wide * side,
+            'mid': center + inward * mid + along * (side * notchHalfWidth(mid)),
+            'end': end + narrow * side
+        });
+    }
 }
 
 

@@ -76,10 +76,10 @@ candidate case for inspection.
   `test-results/measurements.json` for the two sets of measurements.
 - `--images` also saves paired top or bottom views in
   `test-results/comparison.html` for visual review. There is no pixel threshold.
-  Two complete 22-case revisions use 95 API requests, or 139 with images,
-  before retries. A v3.0.0 reference runs A-Q and U, costing 87 requests
-  across both revisions or 127 with images. Identical scripts run once
-  (49 requests, 71 with images). Cases missing from the reference still
+  Two complete 24-case revisions use 103 API requests, or 151 with images,
+  before retries. A v3.0.0 reference runs A-Q and U, costing 91 requests
+  across both revisions or 133 with images. Identical scripts run once
+  (53 requests, 77 with images). Cases missing from the reference still
   get absolute measurements, including recorded volumes for R-T.
   Check the [annual API limits](https://onshape-public.github.io/docs/auth/limits/)
   before enabling CI.
@@ -190,6 +190,24 @@ Measure openings between straight walls, away from the label and slide.
 | F | 1x1x6 | Fill until lip | 41.5 x 41.5 x 46.4 | Solid body up to Z = 42 with a raised lip. |
 | G | 1x1x6 | Fill until lip, lip off | 41.5 x 41.5 x 42 | Flat solid top at Z = 42. |
 | H | 1x1x6 | Fill completely | 41.5 x 41.5 x 46.4 | Flat solid top at Z = 46.4 with no recess. |
+
+## Anti-slide notches
+
+The option defaults off under **Add Stackable Lip**. The editable 3x3 preview
+enables it to show eight stops. Changing compartment counts should leave
+them in place. Check for one solid, an unchanged outer profile and a
+continuous rounded outside edge on the rounded lip.
+
+| Case | Setup | Check |
+| --- | --- | --- |
+| W | 1x3x6, sharp lip, standard pitch and clearance | Front and back each have stops at X = +/-21. No end stops. |
+| X | 2x3x6, rounded lip, 35 mm pitch, 0.5 mm clearance | Front and back have stops at X = +/-17.5. Left and right each have one at Y = 0. |
+
+Both cases probe the flat tops and adjacent slopes 1.2 mm inside the rim.
+Check that disabling the option restores the plain lip. Try 1x1, lipless
+and completely filled bins with the option retained. None should gain stops.
+For a physical fit check, seat matching 1x1 bins side by side and try sliding
+one along the rim. Check that the feet seat fully and lift out without binding.
 
 ## Label shelves
 
