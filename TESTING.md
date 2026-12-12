@@ -8,7 +8,8 @@ Use Node.js 24 from the repository root. No package install is required.
 node --test tests/*.test.ts
 ```
 
-This checks the test inputs, generated source, request signing, document guards
+This checks the v3.0.0 dialog keys, types, defaults and bounds, test inputs,
+generated source, request signing, document guards
 and failure handling with simulated API responses. It uses no Onshape API calls.
 The editable preview regenerates one example. The manual suite measures geometry
 across the regression matrix.
@@ -75,11 +76,11 @@ candidate case for inspection.
   `test-results/measurements.json` for the two sets of measurements.
 - `--images` also saves paired top or bottom views in
   `test-results/comparison.html` for visual review. There is no pixel threshold.
-  A full run uses 87 API requests, or 127 with images. References from before
-  Magnet Placement run cases A-Q. Cases R-T still check the candidate against
-  the expected pocket and screw positions. If both scripts match,
-  only the candidate is built, using 45 requests or 65 with images. This skips
-  comparisons between revisions but keeps the recorded volume checks for R-T.
+  Two complete 22-case revisions use 95 API requests, or 139 with images,
+  before retries. A v3.0.0 reference runs A-Q and U, costing 87 requests
+  across both revisions or 127 with images. Identical scripts run once
+  (49 requests, 71 with images). Cases missing from the reference still
+  get absolute measurements, including recorded volumes for R-T.
   Check the [annual API limits](https://onshape-public.github.io/docs/auth/limits/)
   before enabling CI.
 
@@ -90,9 +91,12 @@ downstream sketch references.
 ### GitHub Actions
 
 The [workflow](.github/workflows/tests.yml) runs `offline` on every PR. It is
-the only required check on `main`. The optional `preview` job runs automatically
-after `offline` passes for same-repository PRs authored and triggered by the
-repository owner. Reruns also require the owner. Before publishing, the job
+the only required check on `main`. Opening, updating or reopening a PR
+uses zero Onshape calls. To request a single preview after offline checks,
+the repository owner adds the `onshape-preview` label to their trusted
+same-repository PR. Create the label once if needed. Remove it and add it
+again to request a refresh. Keeping the label, applying another label or
+rerunning a PR workflow does not republish. Before publishing, the job
 checks that the PR is open and still points to the triggering commit.
 A preview failure does not block merging.
 
@@ -113,8 +117,10 @@ repository document variable unset for offline-only CI.
 
 ### Editable PR previews
 
-Each trusted PR gets a **Test PR in Onshape** link in its Actions summary
-and a deployment URL. Include that direct link in the PR description and
+After a successful preview, look for **Test PR in Onshape** in the PR
+conversation, Actions summary or deployment. Refreshes update the same bot
+comment. A marked owner comment with the same link is left in place.
+The comment job only contacts GitHub. Include the direct link in the PR description and
 when handing the PR back for testing. Open the link and double-click
 **Gridfinity Bin** to try the controls on a 3x3 bin.
 
@@ -153,20 +159,32 @@ Measure openings between straight walls, away from the label and slide.
 | --- | --- | --- | --- |
 | 3x3x6 | 2x3 | Thickness 2, label on, clearance 0.4 per side, Outer Corners magnets with Easy Remover | Preview has six 39.33 x 60 compartments. Check for six separate shelves at Z = 40.1, each 39.33 wide along X. They span Y = -14 to -1 and 48 to 61. Turn labels off and verify all shelves disappear, both crossings stay intact and four magnet pockets remain. |
 | 1x1x2 | 1x2 | Thickness 1.6, lip off, label on | One wall along Y, flush at Z = 14. Both openings are 18.35 wide. No label at 2U. |
-| 2x1x6 | 2x1 | Thickness 1.6, rounded lip, rounded slide height 10, label width 13 and offset 0.5 | One wall along X centered at Y = 0.5. Both openings are 38.85 deep. Check the front slide and one shelf per row. The front shelf attaches to the divider. |
+| 2x1x6 | 2x1 | Thickness 1.6, rounded lip, rounded slide height 10, label depth 13 and offset 0.5 | One wall along X centered at Y = 0.5. Both openings are 38.85 deep. Check the front slide and one shelf per row. The front shelf attaches to the divider. |
 | 1x1x6 | 1x1 | Thickness 10 | Same volume as dividers off. Change to 2x2, then test both fill modes. Divider controls disappear and neither fill leaves a cavity. |
 | 1x1x6 | 1x5 | Thickness 10 | Reject the layout. Reduce thickness to 1.6 and check for four walls. |
 | 1x1x6 | 1x2 | Unit Size 15, wall 1.2, divider thickness 7 | Both openings are 2.55 wide. Increasing divider thickness to 7.1 should fail the clearance check. |
-| 1x1x6 | 3x1 | Thickness 1.6, label width 13 | Each of the three 11.7 mm deep rows gets a shelf projecting 5.85 mm. Set Width to 4 and check all three project 4 mm. |
-| 1x2x3 | 1x3 | Thickness 2, label width 13 and offset 0.5 | Three shelves stop at the column walls. Each projects 12.1 mm, with the underside meeting the floor. Set Offset to 13 and check for an offset error. |
+| 1x1x6 | 3x1 | Thickness 1.6, label depth 13 | Each of the three 11.7 mm deep rows gets a shelf projecting 5.85 mm. Set Depth to 4 and check all three project 4 mm. |
+| 1x2x3 | 1x3 | Thickness 2, label depth 13 and offset 0.5 | Three shelves stop at the column walls. Each projects 12.1 mm, with the underside meeting the floor. Set Vertical Offset to 13 and check for an offset error. |
+
+## Divider height and row slides
+
+- Start from the six-compartment example above. Check the opening reads
+  39.33 x 60 mm. Set Custom to 15 mm. All walls should end at Z = 22 and
+  shelves at Z = 21.5 with a 0.5 mm offset. A 34 mm divider must fail with
+  the stacking lip and fit without it. Restore Full Height.
+- Enable the 10 mm finger slide. Compare Slide in Front Row Only and Slide in Every Row using
+  both slide shapes. In a section through each opening, verify a 10 mm
+  radius or equal 10 mm chamfer at every front edge. Check three rows too.
+  Custom 9 mm must flag the 10 mm internal slide. Check one row remains
+  unchanged for both placement options. Turning slides off removes all slides.
 
 ## Body and top
 
 | Case | Size | Changes from setup | Outside dimensions | Check |
 | --- | --- | --- | --- | --- |
 | A | 1x1x2 | Label on | 41.5 x 41.5 x 18.4 | No label at 2U. The hollow starts at Z = 7. |
-| B | 1x3x3 | Lip off, label width 8 and offset 1 | 125.5 x 41.5 x 21 | Three bases along X. The back label surface is at Z = 20. |
-| C | 2x1x6 | Rounded lip, rounded slide height 10, label width 13 and offset 0.5 | 41.5 x 83.5 x 46.4 | Two bases along Y. Front wall is 2.6. The label is opposite the slide at Z = 40.1. |
+| B | 1x3x3 | Lip off, label depth 8 and offset 1 | 125.5 x 41.5 x 21 | Three bases along X. The back label surface is at Z = 20. |
+| C | 2x1x6 | Rounded lip, rounded slide height 10, label depth 13 and offset 0.5 | 41.5 x 83.5 x 46.4 | Two bases along Y. Front wall is 2.6. The label is opposite the slide at Z = 40.1. |
 | D | 2x3x4 | Unit Size 35, wall 3, chamfer slide height 5 | 104.5 x 69.5 x 32.4 | Six bases at 35 pitch. Front and back walls both measure 3. |
 | E | 2x3x4 | Unit Size 35, lip off, slide off | 104.5 x 69.5 x 28 | The cavity measures 101.3 x 66.3 between straight walls. |
 | F | 1x1x6 | Fill until lip | 41.5 x 41.5 x 46.4 | Solid body up to Z = 42 with a raised lip. |
@@ -175,19 +193,39 @@ Measure openings between straight walls, away from the label and slide.
 
 ## Label shelves
 
-Expand **Add Label** in the PR preview. Check that **Alignment** is first and
-defaults to **Full Width**, followed by **Width** and **Offset**. Choosing
+Enable and expand **Add Label** and **Add Finger Slide**. With **Add Dividers**
+off, neither section should show placement. Turn dividers on and check that
+**Label Each Compartment** appears under **Add Label** and **Slide in Front Row Only**
+under **Add Finger Slide**. Disable each feature separately and verify the
+other feature keeps its selector. Turn dividers off to hide both selectors.
+
+Under **Add Label**, **Alignment** comes first and defaults to **Full Width**. Choosing
 **Left**, **Center** or **Right** should reveal **Length** just below **Alignment**.
 Look down with the front at the bottom, so left is negative X. Measure the shelf
 along the straight back wall, clear of the corner fillets.
 
+On a 1x1x6 with 2x2 compartments and standard settings, switch from Full
+Width to Left. Expect 13.25 mm. Set 12 mm, change alignment and check it
+stays at 12 mm. Label Back Row Only should leave two shelves. Set compartment
+columns to one and verify that one back shelf remains.
+
 | Case | Size | Changes from setup | Check |
 | --- | --- | --- | --- |
-| L1 | 2x3x4 | Unit Size 35, wall 3, Width 8, Offset 1, Length 30 | Switch Alignment from Left to Center to Right. X spans -46.7 to -16.7, -15 to 15 and 16.7 to 46.7 respectively. Each shelf projects 8 from the back wall at Y = 31.75 and has its top at Z = 25.6. |
+| L1 | 2x3x4 | Unit Size 35, wall 3, Depth 8, Vertical Offset 1, Length 30 | Switch Alignment from Left to Center to Right. X spans -46.7 to -16.7, -15 to 15 and 16.7 to 46.7 respectively. Each shelf projects 8 from the back wall at Y = 31.75 and has its top at Z = 25.6. |
 | L2 | 1x1x6 | Right, Length 33.2 | Both ends meet the fillet tangencies at X = +/-16.6. Length 33.21 must flag Length. Switch to Full Width and check the shelf reaches both side walls. |
 | L3 | 2x1x6 | Rounded slide height 10, rounded lip, Left, Length 12 | Shelf sits opposite the slide at Z = 40.1, from X = -16.6 to -4.6. The right side stays open. |
 | L4 | 1x1x2 | Center, Length 40 | Regenerates without a shelf or length error. Raising height to 3 must flag Length. Disabling Add Label clears the error. |
 | L5 | 3x3x6 | Preview with 0.4 clearance, 2x3 compartments, 2 mm dividers, Length 30 | Each shelf spans 39.33 mm at Full Width. Switch to Left, Center and Right. Each 30 mm shelf starts 2.55, 4.67 or 6.78 mm from its own left wall. Length 35 must flag Length. |
+
+## Screw placement
+
+On the 3x3 preview, check for 32 perimeter screw bores and four corner magnet
+pockets. Section the bin and check that 6 mm screw cuts stop at 4.75 mm.
+Switch screws to Outer Corners and magnets to All Cells. Expect four concentric
+bores and 36 pockets. Disable magnets and verify four bores remain. Try a
+1x3 bin with Perimeter Cells (12 bores) and Outer Corners (four).
+Verify warnings for M (magnets), O (both), and 8.5 mm screws at 0.4 mm
+clearance with 6.5 mm magnets (screws only). Check the other pattern still cuts.
 
 ## Base holes
 
@@ -223,6 +261,13 @@ for hardware. Check that the dialog rejects 0.09 and 0.51.
 | Case K, magnet diameter 8.5, lead-in off | 0.3 then 0.31 | Four pockets with 0.5 of wall at 0.3. At 0.31 only the four screw bores remain. |
 | 1x1x6, Unit Size 19.7, screws of diameter 3.2 | 0.25 then 0.5 | Four bores with a 0.5 gap at both settings. Reduce Unit Size to 19.69 and check that all four disappear. |
 | Cases M and N | 0.1 then 0.5 | At both settings only N has magnet pockets. Screw centers stay at X and Y = +/-3.75. |
+
+## Additional geometry probes
+
+- U uses the dialog screw depth of 6 mm and checks the bore stops at 4.75 mm.
+- V uses a 3x3 bin, 0.4 mm clearance, two rows by three columns of compartments,
+  2 mm dividers and 15 mm left-aligned shelves. Check both wall directions,
+  all six shelves, and the open floor beside each shelf.
 
 ## Upgrade check
 

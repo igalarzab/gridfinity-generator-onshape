@@ -14,7 +14,11 @@ export const defaults = {
 export type Case = {
     id: string;
     name: string;
-    params: Partial<typeof defaults> & { baseMagnetPlacement?: string };
+    params: Partial<typeof defaults> & {
+        baseMagnetPlacement?: string; printClearance?: number;
+        dividers?: boolean; compartmentRows?: number; compartmentColumns?: number;
+        dividerThickness?: number; labelAlignment?: string; labelLength?: number;
+    };
     size: number[];
     recordedVolume?: number;
     centerZ?: number;
@@ -27,19 +31,22 @@ export const matrix: Case[] = cases;
 const geometry = readFileSync(new URL('./geometry.fs', import.meta.url), 'utf8');
 export const enums = {
     fillType: 'FillType', lipShape: 'TopLipShape', fingerSlideType: 'FingerSlideType',
+    baseScrewPlacement: 'MagnetPlacement',
     baseMagnetPlacement: 'MagnetPlacement', labelAlignment: 'LabelAlignment',
 };
 
 export function casesFor(source: string) {
-    // Older references have no placement enum. Keep testing their default pattern.
-    return source.includes('export enum MagnetPlacement') ? matrix : matrix.filter(t => !t.params.baseMagnetPlacement);
+    return matrix.filter(t =>
+        (!t.params.baseMagnetPlacement || source.includes('export enum MagnetPlacement')) &&
+        (!t.params.dividers || (source.includes('export enum LabelAlignment') &&
+            source.includes('definition.dividers is boolean') && source.includes('isLength(definition.printClearance'))));
 }
 
 function definition(test: Case) {
     const fields = Object.entries({ ...defaults, ...test.params }).map(([key, value]) => {
         let literal = String(value);
         if (typeof value === 'string') literal = enums[key as keyof typeof enums] + '.' + value;
-        if (typeof value === 'number' && !['rows', 'columns', 'height'].includes(key)) literal += ' * millimeter';
+        if (typeof value === 'number' && !['rows', 'columns', 'height', 'compartmentRows', 'compartmentColumns'].includes(key)) literal += ' * millimeter';
         return '"' + key + '" : ' + literal;
     });
     return '{' + fields.join(', ') + '}';
@@ -106,8 +113,9 @@ function hardware(test: Case, probes: Probe[]) {
                 const selected = (placement !== 'OUTER_CORNERS' || corner) && (placement !== 'PERIMETER_CELLS' || perimeter);
                 const pocket = magnets && selected ? p.baseMagnetDepth : 0;
                 const chamfer = pocket ? test.chamfer ?? 0 : 0;
-                bottom(x, y, screws ? p.baseScrewDepth : pocket, 'bottom center');
-                bottom(x + sx * 1.45, y, screws ? p.baseScrewDepth : pocket);
+                const bore = screws ? Math.min(p.baseScrewDepth, 4.75) : pocket;
+                bottom(x, y, bore, 'bottom center');
+                bottom(x + sx * 1.45, y, bore);
                 bottom(x + sx * 1.55, y, pocket, 'bottom pocket');
                 bottom(x + sx * (radius - 0.05), y, pocket);
                 bottom(x + sx * (radius + chamfer + 0.05), y, 0);
@@ -131,7 +139,16 @@ export function measurements(test: Case) {
 
     top('center', 0, 0, test.centerZ ?? 7);
     if (p.label) top('label', 0, depth / 2 - 5, test.labelZ ?? 7);
-    if (!p.filled) {
+    if (test.id === 'V') {
+        // The middle row divider crosses the origin, so probe each opening from above.
+        for (const x of [-124 / 3, 0, 124 / 3]) {
+            for (const y of [-6, 56]) {
+                top('left shelf ' + x + ', ' + y, x - 10, y, 40.1);
+                top('open floor ' + x + ', ' + y, x + 10, y, 7);
+            }
+        }
+        for (const x of [-62 / 3, 62 / 3]) top('column divider ' + x, x, 20, 40.6);
+    } else if (!p.filled) {
         const wall = p.bodyWallThickness;
         // Stay above the slide and below the label.
         const z = p.fingerSlide && p.height > 2 ? 7 + p.fingerSlideHeight + 1 : 9;

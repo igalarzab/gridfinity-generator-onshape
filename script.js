@@ -86,6 +86,14 @@ export enum FillType {
 }
 
 
+export enum LabelPlacement {
+    annotation { 'Name' : 'Label Each Compartment' }
+    EVERY_COMPARTMENT,
+    annotation { 'Name' : 'Label Back Row Only' }
+    BACK_ROW_ONLY
+}
+
+
 export enum LabelAlignment {
     annotation { 'Name' : 'Full Width' }
     FULL_WIDTH,
@@ -95,6 +103,22 @@ export enum LabelAlignment {
     CENTER,
     annotation { 'Name' : 'Right' }
     RIGHT
+}
+
+
+export enum DividerHeightMode {
+    annotation { 'Name' : 'Full Height' }
+    FULL_HEIGHT,
+    annotation { 'Name' : 'Custom' }
+    CUSTOM
+}
+
+
+export enum FingerSlidePlacement {
+    annotation { 'Name' : 'Slide in Front Row Only' }
+    FRONT_ONLY,
+    annotation { 'Name' : 'Slide in Every Row' }
+    EVERY_ROW
 }
 
 
@@ -130,6 +154,7 @@ const UNIT_SIZE_RANGE = [12, 42, 72];
 const PRINT_CLEARANCE_RANGE = [0.1, 0.25, 0.5];
 const FINGER_SLIDE_HEIGHT_RANGE = [2, 10, 15];
 const COMPARTMENT_COUNT_RANGE = [1, 2, 50];
+const DIVIDER_HEIGHT_RANGE = [1, 10, 343];
 
 
 // Sweep contour for each lip type (in mm)
@@ -151,7 +176,7 @@ const LIP_SWEEP = {
  *
  */
 
-annotation { 'Feature Type Name' : 'Gridfinity Bin', 'Feature Type Description' : 'Create a Gridfinity bin', 'Icon': icon::BLOB_DATA }
+annotation { 'Feature Type Name' : 'Gridfinity Bin', 'Editing Logic Function' : 'gridfinityEditLogic', 'Feature Type Description' : 'Create a Gridfinity bin', 'Icon': icon::BLOB_DATA }
 export const gridfinityBin = defineFeature(function(context is Context, id is Id, definition is map)
     precondition
     {
@@ -185,7 +210,7 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
                 annotation { 'Name' : 'Diameter' }
                 isLength(definition.baseMagnetDiameter, { (millimeter): MAGNETS_DIAMETER_RANGE } as LengthBoundSpec);
 
-                annotation { 'Name' : 'Depth' }
+                annotation { 'Name' : 'Depth', 'Description' : 'The base limits the cut to 4.75 mm from the underside.' }
                 isLength(definition.baseMagnetDepth, { (millimeter): MAGNETS_DEPTH_RANGE } as LengthBoundSpec);
 
                 if (definition.baseMagnetLeadIn) {
@@ -202,10 +227,13 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
         if (definition.screws) {
             annotation { 'Group Name' : '', 'Collapsed By Default' : true, 'Driving Parameter' : 'screws' }
             {
+                annotation { 'Name' : 'Screw Placement', 'Default' : MagnetPlacement.ALL_CELLS }
+                definition.baseScrewPlacement is MagnetPlacement;
+
                 annotation { 'Name' : 'Diameter' }
                 isLength(definition.baseScrewDiameter, { (millimeter): SCREWS_DIAMETER_RANGE } as LengthBoundSpec);
 
-                annotation { 'Name' : 'Depth' }
+                annotation { 'Name' : 'Depth', 'Description' : 'The base limits the cut to 4.75 mm from the underside.' }
                 isLength(definition.baseScrewDepth, { (millimeter): SCREWS_DEPTH_RANGE } as LengthBoundSpec);
             }
         }
@@ -235,42 +263,6 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
         }
 
         if (!definition.filled) {
-            annotation { 'Name' : 'Add Label', 'Default': true }
-            definition.label is boolean;
-
-            if (definition.label) {
-                annotation { 'Group Name' : '', 'Collapsed By Default' : true, 'Driving Parameter' : 'label' }
-                {
-                    annotation { 'Name' : 'Alignment', 'Default' : LabelAlignment.FULL_WIDTH }
-                    definition.labelAlignment is LabelAlignment;
-
-                    if (definition.labelAlignment != LabelAlignment.FULL_WIDTH) {
-                        annotation { 'Name' : 'Length' }
-                        isLength(definition.labelLength, { (millimeter): LABEL_LENGTH_RANGE } as LengthBoundSpec);
-                    }
-
-                    annotation { 'Name' : 'Width' }
-                    isLength(definition.labelWidth, { (millimeter): LABEL_WIDTH_RANGE } as LengthBoundSpec);
-
-                    annotation { 'Name' : 'Offset' }
-                    isLength(definition.labelOffset, { (millimeter): LABEL_OFFSET_RANGE } as LengthBoundSpec);
-                }
-            }
-
-            annotation { 'Name' : 'Add Finger Slide', 'Default': true }
-            definition.fingerSlide is boolean;
-
-            if (definition.fingerSlide) {
-                annotation { 'Group Name' : '', 'Collapsed By Default' : true, 'Driving Parameter' : 'fingerSlide' }
-                {
-                    annotation { 'Name' : 'Shape', 'Default': FingerSlideType.ROUNDED }
-                    definition.fingerSlideType is FingerSlideType;
-
-                    annotation { 'Name' : 'Height' }
-                    isLength(definition.fingerSlideHeight, { (millimeter): FINGER_SLIDE_HEIGHT_RANGE } as LengthBoundSpec);
-                }
-            }
-
             annotation { 'Name' : 'Add Dividers', 'Default': false }
             definition.dividers is boolean;
 
@@ -285,6 +277,63 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
 
                     annotation { 'Name' : 'Divider Thickness' }
                     isLength(definition.dividerThickness, { (millimeter): BODY_WALL_THICKNESS_RANGE } as LengthBoundSpec);
+
+                    annotation { 'Name' : 'Divider Height', 'Default' : DividerHeightMode.FULL_HEIGHT }
+                    definition.dividerHeightMode is DividerHeightMode;
+
+                    if (definition.dividerHeightMode == DividerHeightMode.CUSTOM) {
+                        annotation { 'Name' : 'Height from Floor' }
+                        isLength(definition.dividerHeight, { (millimeter): DIVIDER_HEIGHT_RANGE } as LengthBoundSpec);
+                    }
+
+                    annotation { 'Name' : 'Opening (W x D)', 'UIHint' : UIHint.READ_ONLY }
+                    definition.compartmentOpening is string;
+                }
+            }
+
+            annotation { 'Name' : 'Add Label', 'Default': true }
+            definition.label is boolean;
+
+            if (definition.label) {
+                annotation { 'Group Name' : '', 'Collapsed By Default' : true, 'Driving Parameter' : 'label' }
+                {
+                    annotation { 'Name' : 'Alignment', 'Default' : LabelAlignment.FULL_WIDTH }
+                    definition.labelAlignment is LabelAlignment;
+
+                    if (definition.labelAlignment != LabelAlignment.FULL_WIDTH) {
+                        annotation { 'Name' : 'Length' }
+                        isLength(definition.labelLength, { (millimeter): LABEL_LENGTH_RANGE } as LengthBoundSpec);
+                    }
+
+                    if (definition.dividers) {
+                        annotation { 'Name' : 'Label Placement', 'Default' : LabelPlacement.EVERY_COMPARTMENT }
+                        definition.labelPlacement is LabelPlacement;
+                    }
+
+                    annotation { 'Name' : 'Depth' }
+                    isLength(definition.labelWidth, { (millimeter): LABEL_WIDTH_RANGE } as LengthBoundSpec);
+
+                    annotation { 'Name' : 'Vertical Offset' }
+                    isLength(definition.labelOffset, { (millimeter): LABEL_OFFSET_RANGE } as LengthBoundSpec);
+                }
+            }
+
+            annotation { 'Name' : 'Add Finger Slide', 'Default': true }
+            definition.fingerSlide is boolean;
+
+            if (definition.fingerSlide) {
+                annotation { 'Group Name' : '', 'Collapsed By Default' : true, 'Driving Parameter' : 'fingerSlide' }
+                {
+                    annotation { 'Name' : 'Shape', 'Default': FingerSlideType.ROUNDED }
+                    definition.fingerSlideType is FingerSlideType;
+
+                    if (definition.dividers) {
+                        annotation { 'Name' : 'Finger Slide Placement', 'Default' : FingerSlidePlacement.FRONT_ONLY }
+                        definition.fingerSlidePlacement is FingerSlidePlacement;
+                    }
+
+                    annotation { 'Name' : 'Height' }
+                    isLength(definition.fingerSlideHeight, { (millimeter): FINGER_SLIDE_HEIGHT_RANGE } as LengthBoundSpec);
                 }
             }
         }
@@ -303,9 +352,19 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
     }
     {
         const layout = dividerLayout(definition);
+        if (!definition.filled && definition.dividers) {
+            const hollow = layout == undefined ? bodyHollowFootprint(definition) : layout.hollow;
+            const span = hollow.secondCorner - hollow.firstCorner;
+            const width = layout == undefined ? span[0] : layout.pitch[0] - definition.dividerThickness;
+            const depth = layout == undefined ? span[1] : layout.pitch[1] - definition.dividerThickness;
+            setFeatureComputedParameter(context, id, {
+                'name': 'compartmentOpening',
+                'value': roundToPrecision(width / millimeter, 2) ~ ' x ' ~ roundToPrecision(depth / millimeter, 2) ~ ' mm'
+            });
+        }
 
         // Create the base parts
-        const base = baseCreate(context, definition, id + 'Base');
+        const base = baseCreate(context, checkHardware(context, id, definition), id + 'Base');
         const body = bodyCreate(context, definition, id + 'Body', base);
         const top = topCreate(context, definition, id + 'Top', body);
 
@@ -331,12 +390,18 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
         renamePart(context, base.id, 'Gridfinity Bin ' ~ definition.rows ~ 'x' ~ definition.columns);
     },
     {
+        'baseScrewPlacement' : MagnetPlacement.ALL_CELLS,
         'baseMagnetPlacement' : MagnetPlacement.ALL_CELLS,
         'dividers' : false,
+        'dividerHeightMode' : DividerHeightMode.FULL_HEIGHT,
+        'dividerHeight' : DIVIDER_HEIGHT_RANGE[1] * millimeter,
+        'fingerSlidePlacement' : FingerSlidePlacement.FRONT_ONLY,
+        'compartmentOpening' : '',
         'compartmentRows' : COMPARTMENT_COUNT_RANGE[1],
         'compartmentColumns' : COMPARTMENT_COUNT_RANGE[1],
         'dividerThickness' : BODY_WALL_THICKNESS_RANGE[1] * millimeter,
         'printClearance' : PRINT_CLEARANCE_RANGE[1] * millimeter,
+        'labelPlacement' : LabelPlacement.EVERY_COMPARTMENT,
         'labelAlignment' : LabelAlignment.FULL_WIDTH,
         'labelLength' : LABEL_LENGTH_RANGE[1] * millimeter
     }
@@ -361,7 +426,7 @@ function baseCalculateBottomSize(definition is map) returns ValueWithUnits {
 
 function baseHoleOffset(definition is map) returns ValueWithUnits {
     // Keep the original 8 mm grid inset and rounding at the minimum hole spacing.
-    const nominalInset = baseCalculateOffset() + PRINT_CLEARANCE_RANGE[1] * millimeter;
+    const nominalInset = 3.2 * millimeter;
     return definition.unitSize / 2 - nominalInset - Dims.baseHoleClearance;
 }
 
@@ -407,6 +472,21 @@ function heightBelowLip(definition is map) returns ValueWithUnits {
  *
  */
 
+function checkHardware(context is Context, id is Id, definition is map) returns map {
+    const skipMagnets = definition.magnets &&
+        !baseHasEnoughSizeForHoles(definition, definition.baseMagnetDiameter / 2, definition.baseMagnetEasyRemover);
+    const skipScrews = definition.screws &&
+        !baseHasEnoughSizeForHoles(definition, definition.baseScrewDiameter / 2, false);
+    if (skipMagnets || skipScrews) {
+        const skipped = skipMagnets && skipScrews ? 'magnet pockets and screw holes' : (skipMagnets ? 'magnet pockets' : 'screw holes');
+        reportFeatureWarning(context, id, 'Skipped ' ~ skipped ~ '. Reduce diameter or print clearance, or increase unit size.');
+        definition.magnets = definition.magnets && !skipMagnets;
+        definition.screws = definition.screws && !skipScrews;
+    }
+    return definition;
+}
+
+
 function baseCreate(context is Context, definition is map, id is Id) {
     const baseSketch = baseSketch(context, definition, id + 'Sketch');
 
@@ -438,12 +518,8 @@ function baseCreate(context is Context, definition is map, id is Id) {
         baseCreateMagnets(context, definition, id, basePart);
     }
 
-    if (definition.screws) {
-        baseCreateHoles(context, definition, id, basePart, 'Screws', {
-            diameter: definition.baseScrewDiameter,
-            depth: definition.baseScrewDepth,
-            easyRemover: false,
-        });
+    if (definition.screws && definition.baseScrewPlacement == MagnetPlacement.ALL_CELLS) {
+        baseCreateScrews(context, definition, id, basePart);
     }
 
     // Replicate the base for rows * columns
@@ -489,6 +565,10 @@ function baseCreate(context is Context, definition is map, id is Id) {
         baseCreateMagnets(context, definition, id, basePart);
     }
 
+    if (definition.screws && definition.baseScrewPlacement != MagnetPlacement.ALL_CELLS) {
+        baseCreateScrews(context, definition, id, basePart);
+    }
+
     // Remove sketches that are no longer needed
     removeBodies(context, id + 'DeleteBaseSketches', [baseSketch.id, layer4Sketch.id]);
 
@@ -516,13 +596,21 @@ function baseSketch(context is Context, definition is map, id is Id) {
 }
 
 
+function baseCreateScrews(context is Context, definition is map, id is Id, base is map) {
+    baseCreateHoles(context, definition, id, base, 'Screws', {
+        placement: definition.baseScrewPlacement,
+        diameter: definition.baseScrewDiameter,
+        depth: definition.baseScrewDepth,
+        easyRemover: false,
+    });
+}
+
+
 function baseCreateMagnets(context is Context, definition is map, id is Id, base is map) {
-    // Match the depth of the seed cut, which stops before the shared fourth layer.
-    const baseDepth = baseCalculateOffset() + Dims.baseLayer2Height;
     baseCreateHoles(context, definition, id, base, 'Magnets', {
         placement: definition.baseMagnetPlacement,
         diameter: definition.baseMagnetDiameter,
-        depth: min(definition.baseMagnetDepth, baseDepth),
+        depth: definition.baseMagnetDepth,
         easyRemover: definition.baseMagnetEasyRemover,
         leadInSize: definition.baseMagnetLeadIn ? definition.baseMagnetLeadInSize : undefined,
     });
@@ -531,13 +619,12 @@ function baseCreateMagnets(context is Context, definition is map, id is Id, base
 
 function baseCreateHoles(context is Context, definition is map, id is Id, base is map, name is string, config is map) {
     const radius = config.diameter / 2;
-    if (!baseHasEnoughSizeForHoles(definition, radius, config.easyRemover)) {
-        return;
-    }
+    // Selected cuts stop where the patterned seed ends, below the shared fourth layer.
+    const baseDepth = baseCalculateOffset() + Dims.baseLayer2Height;
 
     const sketch = baseHolesSketch(context, definition, id + name, base, radius, config);
     const holes = wallExtrude(context, id + (name ~ 'Extrude'), sketch.region, {
-        depth: config.depth,
+        depth: min(config.depth, baseDepth),
     });
 
     const holeId = id + (name ~ 'Hole');
@@ -555,7 +642,7 @@ function baseHolesSketch(context is Context, definition is map, id is Id, base i
     const sketchId = id + 'Sketch';
     const offset = baseHoleOffset(definition);
     var sketch;
-    if (config.placement == undefined || config.placement == MagnetPlacement.ALL_CELLS) {
+    if (config.placement == MagnetPlacement.ALL_CELLS) {
         const tangentPlane = evFaceTangentPlane(context, {
             'face': findFace(context, base.id, Orientation.BOTTOM),
             'parameter': vector(0.5, 0.5),
@@ -564,7 +651,7 @@ function baseHolesSketch(context is Context, definition is map, id is Id, base i
         sketchHoleGroup(sketch, '', vector(0, 0) * millimeter, vector(offset, offset), radius, config.easyRemover);
     } else {
         sketch = newSketch(context, sketchId, { 'sketchPlane' : Planes.top });
-        sketchSelectedMagnets(sketch, definition, radius, offset);
+        sketchSelectedHoles(sketch, definition, radius, offset, config);
     }
 
     skSolve(sketch);
@@ -572,14 +659,14 @@ function baseHolesSketch(context is Context, definition is map, id is Id, base i
 }
 
 
-function sketchSelectedMagnets(sketch is Sketch, definition is map, radius is ValueWithUnits, offset is ValueWithUnits) {
+function sketchSelectedHoles(sketch is Sketch, definition is map, radius is ValueWithUnits, offset is ValueWithUnits, config is map) {
     const firstCenter = vector(1, 1) * (baseCalculateBottomSize(definition) / 2);
     const lastColumn = definition.columns - 1;
     const lastRow = definition.rows - 1;
-    const easyRemover = definition.baseMagnetEasyRemover;
+    const easyRemover = config.easyRemover;
     const corner = vector(offset, offset);
 
-    if (definition.baseMagnetPlacement == MagnetPlacement.OUTER_CORNERS) {
+    if (config.placement == MagnetPlacement.OUTER_CORNERS) {
         const halfSpan = vector(lastColumn, lastRow) * (definition.unitSize / 2);
         sketchHoleGroup(sketch, '', firstCenter + halfSpan, corner + halfSpan, radius, easyRemover);
         return;
@@ -804,6 +891,27 @@ function topLipSketch(context is Context, definition is map, id is Id, top is ma
  *
  */
 
+// Suggest a length only when first switching from a full shelf to a partial one.
+export function gridfinityEditLogic(context is Context, id is Id, oldDefinition is map, definition is map,
+    isCreating is boolean, specifiedParameters is map) returns map {
+    const initial = LABEL_LENGTH_RANGE[1] * millimeter;
+    if (definition.filled || !definition.label || definition.labelAlignment == LabelAlignment.FULL_WIDTH ||
+        oldDefinition.labelAlignment != LabelAlignment.FULL_WIDTH || specifiedParameters.labelLength == true ||
+        (definition.labelLength != undefined && definition.labelLength != initial)) {
+        return definition;
+    }
+
+    const count = definition.dividers ? definition.compartmentColumns : 1;
+    const dividers = count > 1 ? (count - 1) * definition.dividerThickness : 0 * millimeter;
+    const inside = definition.columns * definition.unitSize - 2 * (definition.printClearance + definition.bodyWallThickness);
+    const available = (inside - dividers) / count - 2 * Dims.bodyInternalFillet;
+    if (available >= LABEL_LENGTH_RANGE[0] * millimeter) {
+        definition.labelLength = min(initial, available);
+    }
+    return definition;
+}
+
+
 function labelCreate(context is Context, definition is map, id is Id, base is map) {
     const extrudeId = id + 'LabelExtrude';
 
@@ -844,7 +952,7 @@ function labelOrigin(context is Context, definition is map, backEdge is Query) r
 function partialLabelStart(definition is map, left is ValueWithUnits, right is ValueWithUnits) returns ValueWithUnits {
     const length = definition.labelLength;
     if (length < LABEL_LENGTH_RANGE[0] * millimeter || tolerantGreaterThan(length, right - left)) {
-        throw regenError('Label length must be at least 1 mm and fit between the back corner fillets.', ['labelLength']);
+        throw regenError('Choose Full Width or enter a length of at least 1 mm that fits between the back corner fillets.', ['labelLength']);
     }
 
     if (definition.labelAlignment == LabelAlignment.LEFT) {
@@ -951,12 +1059,17 @@ function dividerLayout(definition is map) {
         throw regenError('Reduce compartment counts or divider thickness to leave at least 2.55 mm between walls.',
             ['compartmentRows', 'compartmentColumns', 'dividerThickness']);
     }
-    return { 'hollow': hollow, 'counts': counts, 'pitch': pitch };
+    const fullHeight = heightBelowLip(definition);
+    const height = definition.dividerHeightMode == DividerHeightMode.CUSTOM ? definition.dividerHeight : fullHeight;
+    if (tolerantGreaterThan(height, fullHeight)) {
+        throw regenError('Reduce divider height to fit below the lip or rim.', ['dividerHeight']);
+    }
+    return { 'hollow': hollow, 'counts': counts, 'pitch': pitch, 'height': height };
 }
 
 
 function compartmentLabels(context is Context, definition is map, id is Id, layout is map) {
-    const height = heightBelowLip(definition) - definition.labelOffset;
+    const height = layout.height - definition.labelOffset;
     if (height <= TOLERANCE.zeroLength * meter) {
         throw regenError('Reduce label offset to keep the shelf above the floor.', ['labelOffset']);
     }
@@ -988,6 +1101,10 @@ function compartmentLabels(context is Context, definition is map, id is Id, layo
     });
     removeBodies(context, id + 'DeleteSketch', [sketchId]);
 
+    const rows = definition.labelPlacement == LabelPlacement.BACK_ROW_ONLY ? 1 : layout.counts[1];
+    if (rows == 1 && layout.counts[0] == 1) {
+        return [{ 'id': shelfId }];
+    }
     const patternId = id + 'Pattern';
     linearPattern(context, patternId, {
         'patternType': PatternType.PART,
@@ -998,9 +1115,49 @@ function compartmentLabels(context is Context, definition is map, id is Id, layo
         'hasSecondDir': true,
         'directionTwo': Planes.front,
         'distanceTwo': layout.pitch[1],
-        'instanceCountTwo': layout.counts[1]
+        'instanceCountTwo': rows
     });
     return [{ 'id': shelfId }, { 'id': patternId }];
+}
+
+
+function dividerSlides(context is Context, definition is map, id is Id, layout is map) {
+    const radius = definition.fingerSlideHeight;
+    if (tolerantGreaterThan(radius, layout.height) || radius >= layout.pitch[1] - definition.dividerThickness) {
+        throw regenError('Reduce finger slide height to fit the divider height and row depth.', ['fingerSlideHeight']);
+    }
+
+    // One YZ profile per internal row. The original front slide is already on the bin.
+    const corner = layout.hollow.firstCorner;
+    const origin = vector(corner[0], corner[1], Dims.unitHeight);
+    const sketchId = id + 'Sketch';
+    const sketch = newSketchOnPlane(context, sketchId, {
+        'sketchPlane': plane(origin, vector(1, 0, 0), vector(0, 1, 0))
+    });
+    for (var row = 1; row < layout.counts[1]; row += 1) {
+        const y = row * layout.pitch[1];
+        const foot = vector(y, 0 * millimeter);
+        const top = vector(y, radius);
+        const end = vector(y + radius, 0 * millimeter);
+        skLineSegment(sketch, 'wall' ~ row, { 'start': foot, 'end': top });
+        skLineSegment(sketch, 'floor' ~ row, { 'start': end, 'end': foot });
+        if (definition.fingerSlideType == FingerSlideType.ROUNDED) {
+            const mid = radius * (1 - 1 / sqrt(2));
+            skArc(sketch, 'slide' ~ row, { 'start': top, 'mid': vector(y + mid, mid), 'end': end });
+        } else {
+            skLineSegment(sketch, 'slide' ~ row, { 'start': top, 'end': end });
+        }
+    }
+    skSolve(sketch);
+    const slideId = id + 'Extrude';
+    opExtrude(context, slideId, {
+        'entities': qSketchRegion(sketchId, false),
+        'direction': vector(1, 0, 0),
+        'endBound': BoundingType.BLIND,
+        'endDepth': layout.hollow.secondCorner[0] - corner[0]
+    });
+    removeBodies(context, id + 'DeleteSketch', [sketchId]);
+    return { 'id': slideId };
 }
 
 
@@ -1029,12 +1186,15 @@ function dividersCreate(context is Context, definition is map, id is Id, base is
         }
         skSolve(sketch);
         const walls = wallExtrude(context, axisId, qSketchRegion(sketchId, false), {
-            depth: heightBelowLip(definition),
+            depth: layout.height,
         });
         parts = append(parts, walls);
         removeBodies(context, axisId + 'DeleteSketch', [sketchId]);
     }
 
+    if (definition.fingerSlide && layout.counts[1] > 1 && definition.fingerSlidePlacement == FingerSlidePlacement.EVERY_ROW) {
+        parts = append(parts, dividerSlides(context, definition, id + 'Slides', layout));
+    }
     mergeParts(context, id, parts);
 }
 

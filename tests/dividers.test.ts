@@ -11,6 +11,14 @@ test('dividers default to off in the dialog and for existing FeatureScript calle
     assert.match(source, /'dividers'\s*:\s*false/);
 });
 
+test('placement selectors belong to their own feature groups and require dividers', () => {
+    const labels = source.slice(source.indexOf("if (definition.label)"), source.indexOf("'Add Finger Slide'"));
+    const slides = source.slice(source.indexOf("if (definition.fingerSlide)"), source.indexOf("'Advanced Config'"));
+    assert.match(labels, /if \(definition\.dividers\) \{\s*annotation \{[^}]+\}\s*definition\.labelPlacement is LabelPlacement;/);
+    assert.match(slides, /if \(definition\.dividers\) \{\s*annotation \{[^}]+\}\s*definition\.fingerSlidePlacement is FingerSlidePlacement;/);
+    assert.equal(source.match(/definition\.(?:label|fingerSlide)Placement is /g)?.length, 2);
+});
+
 test('the editable preview sends unitless compartment counts and a length for thickness', () => {
     const params = new Map(previewParameters('test').map(p => [p.parameterId, p]));
     assert.equal(params.get('filled')?.value, false);
@@ -27,24 +35,49 @@ test('the editable preview sends unitless compartment counts and a length for th
     }
 });
 
+test('divider height follows the rim by default and rejects custom heights above it', () => {
+    const body = source.match(/function dividerLayout\(.*?\) (\{.*?\n\})/s)![1];
+    // The test cavity has fixed dimensions in place of FeatureScript vector subtraction.
+    const compute = new Script('(() => ' + body.replace('hollow.secondCorner - hollow.firstCorner', '[122, 122]') + ')()');
+    function layout(mode: string, height: number, lip = true) {
+        return compute.runInNewContext({
+            definition: { dividers: true, compartmentColumns: 3, compartmentRows: 2, dividerThickness: 2,
+                dividerHeightMode: mode, dividerHeight: height },
+            Dims: { bodyInternalFillet: 2.55 }, DividerHeightMode: { CUSTOM: 'CUSTOM' },
+            bodyHollowFootprint: () => ({}), heightBelowLip: () => lip ? 33.6 : 35,
+            min: Math.min, TOLERANCE: { zeroLength: 1e-8 }, meter: 1000,
+            tolerantGreaterThan: (a: number, b: number) => a - b > 1e-9,
+            regenError: (message: string) => new Error(message),
+        });
+    }
+    assert.equal(layout('FULL_HEIGHT', 10).height, 33.6);
+    assert.equal(layout('CUSTOM', 15).height, 15);
+    assert.throws(() => layout('CUSTOM', 34), /lip/);
+    assert.equal(layout('CUSTOM', 34, false).height, 34);
+    const { pitch } = layout('CUSTOM', 15);
+    assert.equal((pitch[0] - 2).toFixed(2), '39.33');
+    assert.equal(pitch[1] - 2, 60);
+});
+
 // Capture the inputs to Onshape's geometry operations in millimeters.
 const labelBody = source.match(/function compartmentLabels\(.*?\) (\{.*?\n\})/s)![1];
 const startBody = source.match(/function partialLabelStart\(.*?\) returns ValueWithUnits (\{.*?\n\})/s)![1];
 const labels = new Script('function partialLabelStart(definition, left, right) ' + startBody + '\n(() => ' + labelBody + ')()');
 
 function shelves(columns: number, rows: number, thickness = 2, width = 13, offset = 0.5,
-    labelAlignment = 'FULL_WIDTH', labelLength = 30) {
+    labelAlignment = 'FULL_WIDTH', labelLength = 30, labelPlacement = 'EVERY_COMPARTMENT', height = 33.6) {
     const pitch = [(122 + thickness) / columns, (122 + thickness) / rows];
-    const layout = { pitch, counts: [columns, rows], hollow: { firstCorner: [-61, -61], secondCorner: [61, 61] } };
+    const layout = { height, pitch, counts: [columns, rows], hollow: { firstCorner: [-61, -61], secondCorner: [61, 61] } };
     const calls: Record<string, unknown> = {};
     const capture = (name: string) => (_: unknown, _id: string, value: unknown) => { calls[name] = value; };
     const noop = () => {};
     labels.runInNewContext({
-        definition: { labelOffset: offset, labelWidth: width, dividerThickness: thickness, labelAlignment, labelLength },
+        definition: { labelOffset: offset, labelWidth: width, dividerThickness: thickness, labelAlignment, labelLength, labelPlacement },
+        LabelPlacement: { BACK_ROW_ONLY: 'BACK_ROW_ONLY' },
         layout, context: {}, id: 'labels', Dims: { unitHeight: 7, bodyInternalFillet: 2.55 }, millimeter: 1, meter: 1000,
         LabelAlignment: { FULL_WIDTH: 'FULL_WIDTH', LEFT: 'LEFT', RIGHT: 'RIGHT', CENTER: 'CENTER' },
         LABEL_LENGTH_RANGE: [1, 30, 100000], tolerantGreaterThan: (a: number, b: number) => a - b > 1e-9,
-        heightBelowLip: () => 33.6, TOLERANCE: { zeroLength: 1e-8 }, min: Math.min,
+        TOLERANCE: { zeroLength: 1e-8 }, min: Math.min,
         regenError: (message: string) => new Error(message),
         vector: Array.of, plane: (origin: number[]) => origin, newSketchOnPlane: capture('sketch'),
         skSafeOverhangTriangle: (_: unknown, _x: number, z: number, y: number) => { calls.profile = [z, y]; },
@@ -95,4 +128,23 @@ test('partial labels align within each compartment of the preview', () => {
         assert.equal(pattern.instanceCount * pattern.instanceCountTwo, 6);
     }
     assert.throws(() => shelves(3, 2, 2, 13, 0.5, 'RIGHT', 35), /fillets/);
+});
+
+test('back row only repeats across columns and skips a one-shelf pattern', () => {
+    const back = (columns: number) => shelves(columns, 3, 2, 13, 0.5, 'RIGHT', 15, 'BACK_ROW_ONLY');
+    assert.equal(back(3).pattern.instanceCountTwo, 1);
+    assert.equal(back(3).pattern.instanceCount, 3);
+    assert.equal(back(1).pattern, undefined);
+    assert.equal(back(1).sketch.sketchPlane[1], 61);
+    assert.equal(back(1).extrude.endDepth, 15);
+});
+
+test('partial shelves track custom wall heights for both label placements', () => {
+    for (const placement of ['EVERY_COMPARTMENT', 'BACK_ROW_ONLY']) {
+        const shelf = shelves(3, 2, 2, 13, 0.5, 'LEFT', 15, placement, 10);
+        assert.deepEqual(shelf.profile, [9.5, -9.5]);
+        assert.equal(shelf.extrude.endDepth, 15);
+        assert.equal(shelf.pattern.instanceCountTwo, placement === 'BACK_ROW_ONLY' ? 1 : 2);
+        assert.throws(() => shelves(3, 2, 2, 13, 10, 'LEFT', 15, placement, 10), /offset/);
+    }
 });

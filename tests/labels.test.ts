@@ -28,16 +28,19 @@ function labelOrigin(labelAlignment: keyof typeof alignment, labelLength: number
 test('label alignment comes first and only partial shelves show length', () => {
     const group = source.slice(source.indexOf('if (definition.label)'), source.indexOf("'Add Finger Slide'"));
     const fields = Array.from(group.matchAll(/'Name' : '([^']+)'/g), match => match[1]);
-    assert.deepEqual(fields, ['Alignment', 'Length', 'Width', 'Offset']);
+    assert.deepEqual(fields, ['Alignment', 'Length', 'Label Placement', 'Depth', 'Vertical Offset']);
     assert.match(group, /if \(definition\.labelAlignment != LabelAlignment\.FULL_WIDTH\) \{\s*annotation \{ 'Name' : 'Length'/);
 });
 
 test('existing dialog and FeatureScript callers keep the full shelf and skip 2U labels', () => {
+    assert.match(source, /'Default' : LabelPlacement\.EVERY_COMPARTMENT/);
+    assert.match(source, /'labelPlacement' : LabelPlacement\.EVERY_COMPARTMENT/);
     assert.match(source, /'Default' : LabelAlignment\.FULL_WIDTH/);
     assert.match(source, /'labelAlignment' : LabelAlignment\.FULL_WIDTH/);
     assert.match(source, /'labelLength' : LABEL_LENGTH_RANGE\[1\] \* millimeter/);
     assert.equal(lengthRange[1], 30);
-    assert.doesNotMatch(testStudio(source, 1), /"label(Length|Alignment)" :/);
+    const definitions = testStudio(source, 1).split('const cases = [')[1].split('];')[0].split(',\n');
+    assert.ok(definitions.slice(0, 20).every(row => !/"label(Length|Alignment|Placement)" :/.test(row)));
     assert.ok(source.includes('if (!definition.filled && definition.label && definition.height > 2)'));
     assert.ok(source.includes('extrusion.endBound = BoundingType.UP_TO_FACE'));
     assert.ok(source.includes('extrusion.endBoundEntity = findFace(context, base.layer4Id, Orientation.RIGHT)'));
@@ -71,4 +74,25 @@ test('a standard 1x1 has 33.2 mm of straight wall after both fillets', () => {
         }
     }
     assert.equal(labelOrigin('RIGHT', 1, ends)[0], 33.4);
+});
+
+test('switching to a partial label suggests a fit without resizing explicit lengths', () => {
+    const edit = source.match(/export function gridfinityEditLogic\(.*?\) returns map (\{.*?\n\})/s)![1];
+    const logic = new Script('(() => ' + edit + ')()');
+    function suggest(count: number, length = 30, edited = false, previous = 'FULL_WIDTH') {
+        return logic.runInNewContext({
+            definition: { label: true, labelAlignment: 'LEFT', labelLength: length, columns: 1,
+                unitSize: 42, printClearance: 0.25, bodyWallThickness: 1.6,
+                dividers: count > 1, compartmentColumns: count, dividerThickness: 1.6 },
+            oldDefinition: { labelAlignment: previous }, specifiedParameters: { labelLength: edited },
+            LabelAlignment: alignment, LABEL_LENGTH_RANGE: lengthRange, millimeter: 1,
+            Dims: { bodyInternalFillet: 2.55 }, min: Math.min,
+        }).labelLength;
+    }
+    assert.equal(suggest(1), 30);
+    assert.ok(Math.abs(suggest(2) - 13.25) < 1e-9);
+    assert.equal(suggest(2, 12), 12);
+    assert.equal(suggest(2, 30, true), 30);
+    assert.equal(suggest(2, 30, false, 'RIGHT'), 30);
+    assert.equal(suggest(8), 30); // No valid partial length. Regeneration flags the field.
 });

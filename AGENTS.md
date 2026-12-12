@@ -24,8 +24,9 @@
 - Run `node --test tests/*.test.ts` with Node.js 24 and `git diff --check`. Add regression cases for geometry changes. Offline tests simulate Onshape. Keep the full geometry suite manual for releases and significant changes as described in `TESTING.md`.
 - Use only the dedicated `Gridfinity Generator Tests` document. Never modify production or Demo Bin for testing. Never create Onshape versions.
 - The test document is public. Only upload trusted, public code. Keep credentials out of Git, logs, reports and PR descriptions.
-- Give each trusted PR its own editable Bin and Generator tabs. Reuse that PR's tabs on updates. Never reuse another PR's tabs or hand out the shared regression tab as a preview.
-- Include the direct Onshape Part Studio URL from the Actions summary in both the PR description and the final handoff. If the preview fails, report the failure and fix it before claiming it works.
+- Use zero Onshape calls by default. Never add the `onshape-preview` label, run a live test or refresh a preview without explicit approval for that run. Report skipped checks and omit the preview URL when no current preview was requested.
+- Give each approved preview its own editable Bin and Generator tabs. Reuse that PR's tabs on updates. Never reuse another PR's tabs or hand out the shared regression tab as a preview.
+- For approved previews, include the direct Onshape Part Studio URL from the Actions summary in both the PR description and the final handoff. If the preview fails, report the failure and fix it before claiming it works.
 
 ## Pull requests
 
