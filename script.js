@@ -50,6 +50,9 @@ const Dims = {
     baseLayer2Height: 1.8 * millimeter,
     baseLayer3Height: 2.15 * millimeter,
     baseLayer4Height: 2.25 * millimeter,
+    baseRecessRadius: 8 * millimeter,
+    baseRecessDepth: 4 * millimeter,
+    baseRecessMinimumPitch: 40 * millimeter,
 
     bodyFillet: 3.75 * millimeter,
     bodyInternalFillet: 2.55 * millimeter,
@@ -196,6 +199,10 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
             }
         }
 
+        annotation { 'Name' : 'Lightweight Base', 'Default' : false,
+                     'Description' : 'Cut a tapered recess under each cell for unit sizes of 40 mm or more.' }
+        definition.lightweightBase is boolean;
+
         annotation { 'Name' : 'Fill the bin' }
         definition.filled is boolean;
 
@@ -285,7 +292,7 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
         // Rename the bin
         renamePart(context, base.id, 'Gridfinity Bin ' ~ definition.rows ~ 'x' ~ definition.columns);
     },
-    { 'baseMagnetPlacement' : MagnetPlacement.ALL_CELLS }
+    { 'baseMagnetPlacement' : MagnetPlacement.ALL_CELLS, 'lightweightBase' : false }
 );
 
 
@@ -379,6 +386,10 @@ function baseCreate(context is Context, definition is map, id is Id) {
         });
     }
 
+    if (definition.lightweightBase && definition.unitSize >= Dims.baseRecessMinimumPitch) {
+        baseCreateRecess(context, definition, id + 'Recess', basePart);
+    }
+
     // Replicate the base for rows * columns
     var linearPatternId = undefined;
     if (definition.rows > 1 || definition.columns > 1) {
@@ -446,6 +457,20 @@ function baseSketch(context is Context, definition is map, id is Id) {
     skSolve(sketch);
 
     return { 'id': sketchId, 'region': qSketchRegion(sketchId, false) };
+}
+
+
+function baseCreateRecess(context is Context, definition is map, id is Id, base is map) {
+    // At 40 mm pitch even the largest pocket, remover and lead-in leave a 1.4 mm gap.
+    const center = baseCalculateBottomSize(definition) / 2;
+    const toolId = id + 'Cone';
+    fCone(context, toolId, {
+        'bottomCenter': vector(center, center, 0 * millimeter),
+        'topCenter': vector(center, center, Dims.baseRecessDepth),
+        'bottomRadius': Dims.baseRecessRadius,
+        'topRadius': Dims.baseRecessRadius - Dims.baseRecessDepth,
+    });
+    subtractParts(context, id, base.id, [toolId]);
 }
 
 

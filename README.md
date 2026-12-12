@@ -9,6 +9,7 @@ the bins or fill them to the top so you can cut shapes into them.
 * Create bins of any size
 * Choose where to place magnets, customise their size and add cutouts for easy removal
 * Add screws to the bottom and customise their size
+* Enable **Lightweight Base** to cut a tapered recess under each cell (16 mm opening, 4 mm deep). It defaults to off (`lightweightBase: false`) and skips unit sizes below 40 mm to leave room for hardware.
 * Fill the bin up to the lip or all the way to the top so you can cut shapes into it
 * Create rounded or sharp stackable lips
 * Add labels to your bins and adjust their width and offset

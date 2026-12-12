@@ -184,3 +184,19 @@ project a circular pocket edge into it. Update the bin feature to the candidate
 version and regenerate. Check that the sketch plane and projected edge still
 resolve and the part volume is unchanged. Record the two versions, failing case
 IDs and observed differences when reporting a regression.
+
+## Lightweight Base
+
+Compare each case with Lightweight Base off (the default) and on. Check for one
+solid, unchanged outside dimensions and seating perimeter, and the same hardware
+profiles in both sections. The offline checks cover the dimensions and clearance
+limits. Verify the actual cuts in the dedicated test document.
+
+| Setup | Check with Lightweight Base on |
+| --- | --- |
+| 1x1x2, no hardware | One centered 16 mm opening tapers at 45 degrees to an 8 mm flat at Z = 4. The cavity starts at Z = 7. Volume drops by about 469.14 mm³. |
+| Case K, Unit Size 40, Easy Remover on | One recess separate from all four remover cutouts, lead-ins and screw bores. Repeat at 39.99 and check that the recess disappears and volume matches the off setting at that pitch. |
+| Case J, Unit Size 40, screw diameter 8.5 | Six recesses clear of all 24 bores. |
+| Cases R and S | Nine recesses including the middle cell. Retain the 32 pockets and 36 bores in R and four pockets with cutouts in S. |
+| Case T, then repeat at Unit Size 72 | No recesses at 35. Three at 72, with the same four chamfered pockets and 12 bores. |
+| Cases M and O | No recess or volume change. Keep the four screw holes in M and solid bottom in O. |

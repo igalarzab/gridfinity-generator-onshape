@@ -10,6 +10,7 @@ All notable changes to this project are documented in this file.
 - Added offline tests that simulate Onshape requests without using API quota. Run `node --test tests/*.test.ts` with Node.js 24. [#10](https://github.com/igalarzab/gridfinity-generator-onshape/pull/10)
 - Added an Onshape suite that checks dimensions and hole positions and compares bin volumes against a reference Git revision. It saves JSON measurements and can generate a side-by-side HTML report with validated PNGs. [#10](https://github.com/igalarzab/gridfinity-generator-onshape/pull/10)
 - Live tests use a dedicated `Gridfinity Generator Tests` document and reject the production document. Public testing requires explicit opt-in because anyone can view the code, geometry and history. Git ignores local `.env` and `test-results/` files. [#10](https://github.com/igalarzab/gridfinity-generator-onshape/pull/10)
+- Enable `Lightweight Base` to remove material under each cell at unit sizes of 40 mm or more. Existing bins and callers that omit `lightweightBase` keep their original base.
 - Trusted PRs automatically get an editable Onshape preview linked from the Actions summary. Each PR reuses its own Bin and Generator tabs. Refreshing resets the bin settings. Only the offline check is required to merge. [#11](https://github.com/igalarzab/gridfinity-generator-onshape/pull/11)
 
 ### Changed

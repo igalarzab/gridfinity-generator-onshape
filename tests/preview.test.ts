@@ -15,7 +15,7 @@ test('each PR gets a stable editable bin linked to its own Feature Studio', asyn
         { name: 'Part Studio 1', id: 'c'.repeat(24), elementType: 'PARTSTUDIO' },
         { name: 'Gridfinity test generator', id: 'd'.repeat(24), elementType: 'FEATURESTUDIO' },
     ];
-    type Feature = { featureType: string; namespace: string; featureId: string; parameters: { parameterId: string; value: string }[] };
+    type Feature = { featureType: string; namespace: string; featureId: string; parameters: { parameterId: string; value: string | boolean }[] };
     const features = new Map<string, Feature>();
     const writes: string[] = [];
     let calls = 0;
@@ -38,6 +38,7 @@ test('each PR gets a stable editable bin linked to its own Feature Studio', asyn
         const { feature } = body as { feature: Feature };
         assert.equal(feature.featureType, 'gridfinityBin');
         assert.equal(feature.parameters.find(p => p.parameterId === 'baseMagnetPlacement')?.value, 'OUTER_CORNERS');
+        assert.equal(feature.parameters.find(p => p.parameterId === 'lightweightBase')?.value, true);
         features.set(path.split('/featureid/')[0], { ...feature, featureId: 'bin' });
         return { featureState: { featureStatus: 'OK' } };
     };
