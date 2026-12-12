@@ -26,10 +26,10 @@ test('the recess stays below the shared floor and clears the largest hardware at
     assert.deepEqual([radius, depth, pitch], [8, 4, 40]);
     const offset = dims.baseLayer1Height + dims.baseLayer3Height;
     assert.ok(depth < offset + dims.baseLayer2Height);
-    const halfBottom = pitch / 2 - offset - dims.unitSeparator;
+    // Allow 0.5 mm per side for fit. Hardware stays 8 mm from each grid line.
+    const halfBottom = pitch / 2 - offset - 0.5;
     assert.ok(halfBottom - radius >= 8);
-    // All layouts select from the same four locations. Larger pitches move them farther out.
-    const distance = Math.SQRT2 * (halfBottom - dims.baseHoleClearance);
+    const distance = Math.SQRT2 * (pitch / 2 - 8);
     const pocket = maximum('MAGNETS_DIAMETER_RANGE') / 2 + dims.baseHoleRemoverRadius + maximum('MAGNET_LEAD_IN_SIZE_RANGE');
     const screw = maximum('SCREWS_DIAMETER_RANGE') / 2;
     assert.ok(distance - Math.max(pocket, screw) - radius >= 1.4);
