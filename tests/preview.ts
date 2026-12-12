@@ -9,7 +9,7 @@ export function previewParameters(namespace: string) {
         baseMagnetPlacement: 'OUTER_CORNERS', baseMagnetEasyRemover: true,
         label: true, labelAlignment: 'FULL_WIDTH',
         dividers: true, compartmentRows: 2, compartmentColumns: 3, dividerThickness: 2,
-        printClearance: 0.4,
+        printClearance: 0.4, lipTopNotches: true,
     };
     return Object.entries(bin).map(([parameterId, value]) => {
         if (typeof value === 'boolean') return { btType: 'BTMParameterBoolean-144', parameterId, value };

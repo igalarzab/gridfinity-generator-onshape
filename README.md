@@ -21,7 +21,8 @@ With the standard settings, the bin is **41.5 mm wide, 83.5 mm deep and
 to resize it or change the options.
 
 > This guide covers the code on `main`. Dividers, partial labels, hardware
-> placement and adjustable print clearance are [planned for v3.1.0](CHANGELOG.md#v310---unreleased).
+> placement, adjustable print clearance and anti-slide notches are
+> [planned for v3.1.0](CHANGELOG.md#v310---unreleased).
 > You won't see those controls in v3.0.0.
 
 ## Size and fit
@@ -89,6 +90,13 @@ lip to keep the bin stackable, or fill completely for a flat top. For hollow
 bins and bins filled to the lip, **Add Stackable Lip** offers a sharp or
 rounded edge.
 
+To keep smaller bins aligned on either lip shape, turn on **Anti-Slide
+Notches** under **Add Stackable Lip**. The option is off by default.
+Curved stops sit on opposite edges of the rim where grid cells meet.
+A 1x3 bin gets four stops, a 2x3 gets six and a 1x1 stays unchanged.
+The stops follow the base grid independently of the compartments and
+add no height.
+
 ## Magnet and screw placement
 
 **Add Magnets** is on by default. **Add Screws** is off. Set the placement,
@@ -132,6 +140,7 @@ the definition map for a hollow bin with enough room for the slides.
 | Dialog setting | FeatureScript input |
 | --- | --- |
 | Print Clearance per Side | `"printClearance" : 0.4 * millimeter` (omit for 0.25 mm) |
+| Anti-Slide Notches | `"stackableLip" : true, "lipTopNotches" : true` (omit `lipTopNotches` to leave off) |
 | Magnet Placement | `"baseMagnetPlacement" : MagnetPlacement.OUTER_CORNERS` |
 | Screw Placement | `"baseScrewPlacement" : MagnetPlacement.PERIMETER_CELLS` |
 | Label Placement | `"labelPlacement" : LabelPlacement.BACK_ROW_ONLY` |

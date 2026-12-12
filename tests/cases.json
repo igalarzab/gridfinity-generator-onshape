@@ -20,5 +20,7 @@
   { "id": "S", "recordedVolume": 127943.518, "name": "Four outer magnets with removers", "params": { "rows": 3, "columns": 3, "magnets": true, "baseMagnetPlacement": "OUTER_CORNERS", "baseMagnetEasyRemover": true }, "size": [125.5, 125.5, 46.4], "holes": "magnets" },
   { "id": "T", "recordedVolume": 38114.766, "name": "Single row with corner magnets at custom pitch", "params": { "columns": 3, "unitSize": 35, "magnets": true, "baseMagnetPlacement": "OUTER_CORNERS", "screws": true, "baseMagnetLeadIn": true }, "size": [104.5, 34.5, 46.4], "holes": "both", "chamfer": 0.2 },
   { "id": "U", "name": "Default screw depth stops below the shared layer", "params": { "screws": true, "baseScrewDepth": 6 }, "size": [41.5, 41.5, 46.4], "holes": "screws" },
-  { "id": "V", "name": "Partial shelves in six compartments", "params": { "rows": 3, "columns": 3, "printClearance": 0.4, "dividers": true, "compartmentRows": 2, "compartmentColumns": 3, "dividerThickness": 2, "label": true, "labelAlignment": "LEFT", "labelLength": 15 }, "size": [125.2, 125.2, 46.4], "centerZ": 40.6 }
+  { "id": "V", "name": "Partial shelves in six compartments", "params": { "rows": 3, "columns": 3, "printClearance": 0.4, "dividers": true, "compartmentRows": 2, "compartmentColumns": 3, "dividerThickness": 2, "label": true, "labelAlignment": "LEFT", "labelLength": 15 }, "size": [125.2, 125.2, 46.4], "centerZ": 40.6 },
+  { "id": "W", "name": "Four anti-slide notches on a sharp lip", "params": { "columns": 3, "lipTopNotches": true }, "size": [125.5, 41.5, 46.4] },
+  { "id": "X", "name": "Rounded lip notches at custom pitch", "params": { "rows": 2, "columns": 3, "unitSize": 35, "printClearance": 0.5, "lipShape": "ROUNDED", "lipTopNotches": true }, "size": [104, 69, 46.4] }
 ]
