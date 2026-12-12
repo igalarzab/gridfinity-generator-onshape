@@ -38,6 +38,9 @@ test('each PR gets a stable editable bin linked to its own Feature Studio', asyn
         const { feature } = body as { feature: Feature };
         assert.equal(feature.featureType, 'gridfinityBin');
         assert.equal(feature.parameters.find(p => p.parameterId === 'baseMagnetPlacement')?.value, 'OUTER_CORNERS');
+        assert.deepEqual(feature.parameters.find(p => p.parameterId === 'printClearance'), {
+            btType: 'BTMParameterQuantity-147', parameterId: 'printClearance', expression: '0.4 mm', isInteger: false,
+        });
         features.set(path.split('/featureid/')[0], { ...feature, featureId: 'bin' });
         return { featureState: { featureStatus: 'OK' } };
     };

@@ -177,6 +177,21 @@ Enable only the hardware listed in each row.
 | S | Magnets | Size 3x3x6, Outer Corners, Easy Remover on | Four pockets total with inward-facing cutouts. All other positions are solid. |
 | T | Both | Size 1x3x6, Unit Size 35, Outer Corners, lead-in 0.2 | Four chamfered pockets at the two ends and 12 screw bores. |
 
+## Print clearance
+
+Use **Advanced Config > Print Clearance per Side**. Keep it at 0.25 for
+the cases above and the upgrade check. Use the [base hole settings](#base-holes)
+for hardware. Check that the dialog rejects 0.09 and 0.51.
+
+| Setup | Clearance per side | Check |
+| --- | --- | --- |
+| 1x1x6 | 0.1 | Outside 41.8 x 41.8 x 46.4. The bottom face is 35.9 wide. |
+| 2x3x6, Unit Size 35, Outer Corners and screws | 0.5 | Outside 104 x 69 x 46.4. Six bases, each 28.1 wide at Z = 0, on 35 pitch. Four pockets at X = +/-44.5, Y = +/-27, concentric with four of the 24 screw bores. |
+| 3x3x6, magnets and screws | 0.4 | Outside 125.2 x 125.2 x 46.4. Switch from All Cells to Perimeter Cells to Outer Corners. Expect 36, 32 and 4 pockets respectively. All 36 screw centers stay 13 from their cell center along each axis. |
+| Case K, magnet diameter 8.5, lead-in off | 0.3 then 0.31 | Four pockets with 0.5 of wall at 0.3. At 0.31 only the four screw bores remain. |
+| 1x1x6, Unit Size 19.7, screws of diameter 3.2 | 0.25 then 0.5 | Four bores with a 0.5 gap at both settings. Reduce Unit Size to 19.69 and check that all four disappear. |
+| Cases M and N | 0.1 then 0.5 | At both settings only N has magnet pockets. Screw centers stay at X and Y = +/-3.75. |
+
 ## Upgrade check
 
 Create case K using the previous version. Add a sketch on the cavity floor and
