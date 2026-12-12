@@ -43,6 +43,8 @@ jobs:
         github.event.pull_request.user.login == github.repository_owner))
     runs-on: ubuntu-latest
     timeout-minutes: 75
+    outputs:
+      preview_url: ${{ steps.tests.outputs.url }}
     environment:
       name: onshape-tests
       url: ${{ steps.tests.outputs.url }}
@@ -89,3 +91,34 @@ jobs:
           name: gridfinity-regression
           path: test-results/
           if-no-files-found: ignore
+
+  preview-comment:
+    needs: onshape
+    if: github.event_name == 'pull_request' && needs.onshape.outputs.preview_url != ''
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Post or update the Onshape preview link
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PREVIEW_URL: ${{ needs.onshape.outputs.preview_url }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          marker='<!-- gridfinity-onshape-preview -->'
+          endpoint="repos/$GITHUB_REPOSITORY/issues"
+          comments=$(gh api --paginate "$endpoint/$PR_NUMBER/comments?per_page=100" |
+            jq -sc --arg marker "$marker" '[.[][] | select(.body | startswith($marker))]')
+          id=$(jq -r 'first(.[] | select(.user.login == "github-actions[bot]") | .id) // empty' <<< "$comments")
+          body="$marker
+          [**Test PR #$PR_NUMBER in Onshape**]($PREVIEW_URL) · Preview of ${HEAD_SHA:0:7}
+
+          Double-click **Gridfinity Bin** to edit the example. Refreshing the preview resets the bin settings."
+          if [[ -n "$id" ]]; then
+            gh api --silent -X PATCH "$endpoint/comments/$id" -f body="$body"
+          elif ! jq -e --arg owner "$GITHUB_REPOSITORY_OWNER" --arg url "$PREVIEW_URL" \
+            'any(.[]; .user.login == $owner and (.body | contains($url)))' <<< "$comments" >/dev/null; then
+            gh api --silent -X POST "$endpoint/$PR_NUMBER/comments" -f body="$body"
+          fi

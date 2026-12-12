@@ -117,8 +117,10 @@ repository document variable unset for offline-only CI.
 
 ### Editable PR previews
 
-Each requested preview gets a **Test PR in Onshape** link in its Actions summary
-and a deployment URL. Include that direct link in the PR description and
+After a successful preview, look for **Test PR in Onshape** in the PR
+conversation, Actions summary or deployment. Refreshes update the same bot
+comment. A marked owner comment with the same link is left in place.
+The comment job only contacts GitHub. Include the direct link in the PR description and
 when handing the PR back for testing. Open the link and double-click
 **Gridfinity Bin** to try the controls on a 3x3 bin.
 
