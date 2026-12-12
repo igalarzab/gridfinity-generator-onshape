@@ -296,14 +296,11 @@ export const gridfinityBin = defineFeature(function(context is Context, id is Id
             const fingerSlide = fingerSlideCreate(context, definition, id + 'FingerSlide', base);
         }
 
-        // Create the label if needed (min height is 3 units)
-        if (!definition.filled && definition.label && definition.height > 2) {
-            const label = labelCreate(context, definition, id + 'Label', base);
-            mergeParts(context, id + 'BaseBinWithLabel', [base, label]);
-        }
-
         if (layout != undefined) {
             dividersCreate(context, definition, id + 'Dividers', base, layout);
+        } else if (!definition.filled && definition.label && definition.height > 2) {
+            const label = labelCreate(context, definition, id + 'Label', base);
+            mergeParts(context, id + 'BaseBinWithLabel', [base, label]);
         }
 
         // Center the bin at the origin
@@ -898,18 +895,59 @@ function dividerLayout(definition is map) {
         throw regenError('Reduce compartment counts or divider thickness to leave at least 2.55 mm between walls.',
             ['compartmentRows', 'compartmentColumns', 'dividerThickness']);
     }
-    if (definition.label && definition.height > 2 && definition.labelWidth >= pitch[1] - thickness - tolerance) {
-        throw regenError('Reduce label width or compartment rows to keep the back row open.',
-            ['labelWidth', 'compartmentRows']);
+    return { 'hollow': hollow, 'counts': counts, 'pitch': pitch };
+}
+
+
+function compartmentLabels(context is Context, definition is map, id is Id, layout is map) {
+    const height = heightBelowLip(definition) - definition.labelOffset;
+    if (height <= TOLERANCE.zeroLength * meter) {
+        throw regenError('Reduce label offset to keep the shelf above the floor.', ['labelOffset']);
     }
 
-    return { 'hollow': hollow, 'counts': counts, 'pitch': pitch };
+    // Start at the back left. Each copy ends at a divider or the outside wall.
+    const origin = vector(layout.hollow.firstCorner[0], layout.hollow.secondCorner[1], Dims.unitHeight);
+    const length = layout.pitch[0] - definition.dividerThickness;
+    const depth = layout.pitch[1] - definition.dividerThickness;
+    const width = min(definition.labelWidth, min(depth / 2, height));
+    const sketchId = id + 'Sketch';
+    const sketch = newSketchOnPlane(context, sketchId, {
+        'sketchPlane': plane(origin, vector(1, 0, 0), vector(0, 1, 0))
+    });
+    skSafeOverhangTriangle(sketch, 0 * millimeter, height, -width);
+    skSolve(sketch);
+
+    const shelfId = id + 'Shelf';
+    opExtrude(context, shelfId, {
+        'entities': qSketchRegion(sketchId, false),
+        'direction': vector(1, 0, 0),
+        'endBound': BoundingType.BLIND,
+        'endDepth': length
+    });
+    removeBodies(context, id + 'DeleteSketch', [sketchId]);
+
+    const patternId = id + 'Pattern';
+    linearPattern(context, patternId, {
+        'patternType': PatternType.PART,
+        'entities': qCreatedBy(shelfId, EntityType.BODY),
+        'directionOne': Planes.right,
+        'distance': layout.pitch[0],
+        'instanceCount': layout.counts[0],
+        'hasSecondDir': true,
+        'directionTwo': Planes.front,
+        'distanceTwo': layout.pitch[1],
+        'instanceCountTwo': layout.counts[1]
+    });
+    return [{ 'id': shelfId }, { 'id': patternId }];
 }
 
 
 function dividersCreate(context is Context, definition is map, id is Id, base is map, layout is map) {
     const floorPlane = plane(vector(0, 0, 1) * Dims.unitHeight, vector(0, 0, 1), vector(1, 0, 0));
     var parts = [base];
+    if (definition.label && definition.height > 2) {
+        parts = concatenateArrays([parts, compartmentLabels(context, definition, id + 'Labels', layout)]);
+    }
 
     // Separate sketches keep crossing walls from enclosing extra sketch regions.
     for (var axis in [0, 1]) {

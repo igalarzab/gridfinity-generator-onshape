@@ -19,9 +19,11 @@ the bins or fill them to the top so you can cut shapes into them.
   Set **Compartment Rows** (front to back) and **Compartment Columns** (left to right)
   independently of the base grid. Each count defaults to 2 and accepts 1 to 50.
   Use 1 for an undivided direction. **Divider Thickness** defaults to 1.6 mm
-  and accepts 1.2 to 10 mm. Leave at least 2.55 mm between walls and keep
-  the label narrower than the back row. Dividers stop below the stacking lip
-  or sit flush with the rim on lipless bins.
+  and accepts 1.2 to 10 mm. Leave at least 2.55 mm between walls. Dividers
+  stop below the stacking lip or sit flush with the rim on lipless bins.
+  From 3U tall, **Add Label** gives each compartment its own shelf at the back.
+  **Width** and **Offset** apply to all shelves. The shelf projects at most
+  halfway into the compartment and its sloped underside stops at the floor.
 * Choose where to place magnets, customise their size and add cutouts for easy removal
 * Add screws to the bottom and customise their size
 * Fill the bin up to the lip or all the way to the top so you can cut shapes into it

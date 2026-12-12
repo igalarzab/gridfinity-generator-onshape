@@ -151,13 +151,14 @@ Measure openings between straight walls, away from the label and slide.
 
 | Bin | Compartments | Changes from setup | Check |
 | --- | --- | --- | --- |
-| 3x3x6 | 2x3 | Thickness 2, Outer Corners magnets with Easy Remover | Preview has six open compartments, each 39.43 x 60.15. Walls meet at both crossings and run from Z = 7 to 40.6. Four magnet pockets remain. |
+| 3x3x6 | 2x3 | Thickness 2, label on, clearance 0.4 per side, Outer Corners magnets with Easy Remover | Preview has six 39.33 x 60 compartments. Check for six separate shelves at Z = 40.1, each 39.33 wide along X. They span Y = -14 to -1 and 48 to 61. Turn labels off and verify all shelves disappear, both crossings stay intact and four magnet pockets remain. |
 | 1x1x2 | 1x2 | Thickness 1.6, lip off, label on | One wall along Y, flush at Z = 14. Both openings are 18.35 wide. No label at 2U. |
-| 2x1x6 | 2x1 | Thickness 1.6, rounded lip, rounded slide height 10, label width 13 and offset 0.5 | One wall along X centered at Y = 0.5. Both openings are 38.85 deep. Check the slide in front and label at the back. |
+| 2x1x6 | 2x1 | Thickness 1.6, rounded lip, rounded slide height 10, label width 13 and offset 0.5 | One wall along X centered at Y = 0.5. Both openings are 38.85 deep. Check the front slide and one shelf per row. The front shelf attaches to the divider. |
 | 1x1x6 | 1x1 | Thickness 10 | Same volume as dividers off. Change to 2x2, then test both fill modes. Divider controls disappear and neither fill leaves a cavity. |
 | 1x1x6 | 1x5 | Thickness 10 | Reject the layout. Reduce thickness to 1.6 and check for four walls. |
 | 1x1x6 | 1x2 | Unit Size 15, wall 1.2, divider thickness 7 | Both openings are 2.55 wide. Increasing divider thickness to 7.1 should fail the clearance check. |
-| 1x1x6 | 3x1 | Thickness 1.6, label width 13 | Reject the covered back row. Reduce label width to 10 and check that all three rows open from above. |
+| 1x1x6 | 3x1 | Thickness 1.6, label width 13 | Each of the three 11.7 mm deep rows gets a shelf projecting 5.85 mm. Set Width to 4 and check all three project 4 mm. |
+| 1x2x3 | 1x3 | Thickness 2, label width 13 and offset 0.5 | Three shelves stop at the column walls. Each projects 12.1 mm, with the underside meeting the floor. Set Offset to 13 and check for an offset error. |
 
 ## Body and top
 
@@ -194,8 +195,8 @@ Enable only the hardware listed in each row.
 
 ## Print clearance
 
-Use **Advanced Config > Print Clearance per Side**. Keep it at 0.25 for
-the cases above and the upgrade check. Use the [base hole settings](#base-holes)
+Use **Advanced Config > Print Clearance per Side**. Keep it at 0.25 unless
+a case specifies another value. Use the [base hole settings](#base-holes)
 for hardware. Check that the dialog rejects 0.09 and 0.51.
 
 | Setup | Clearance per side | Check |

@@ -6,7 +6,7 @@ export function previewParameters(namespace: string) {
     const bin = {
         ...defaults, rows: 3, columns: 3, magnets: true,
         baseMagnetPlacement: 'OUTER_CORNERS', baseMagnetEasyRemover: true,
-        dividers: true, compartmentRows: 2, compartmentColumns: 3, dividerThickness: 2,
+        label: true, dividers: true, compartmentRows: 2, compartmentColumns: 3, dividerThickness: 2,
         printClearance: 0.4,
     };
     return Object.entries(bin).map(([parameterId, value]) => {
