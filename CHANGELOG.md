@@ -35,8 +35,9 @@ All notable changes to this project are documented in this file.
 
 ### Documentation
 
+- Reorganized the [README](README.md) around a first bin, with sizing and fit examples, an option guide and separate FeatureScript inputs.
 - Added a [manual regression matrix](TESTING.md#manual-checks) for bin geometry, base holes and downstream sketch references after upgrades. [#7](https://github.com/igalarzab/gridfinity-generator-onshape/pull/7)
-- Documented [magnet placement](README.md#magnet-placement), [live test setup and PR previews](TESTING.md), and [repository rules](AGENTS.md) for testing, changelog updates and semantic versioning.
+- Documented [magnet placement](README.md#magnet-and-screw-placement), [live test setup and PR previews](TESTING.md), and [repository rules](AGENTS.md) for testing, changelog updates and semantic versioning.
 
 ## [v3.0.0] - 2026-12-01
 
