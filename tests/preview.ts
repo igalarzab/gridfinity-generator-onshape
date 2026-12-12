@@ -5,6 +5,7 @@ import { id, request, testDocument, type Api } from './onshape.ts';
 export function previewParameters(namespace: string) {
     const bin = {
         ...defaults, rows: 3, columns: 3, magnets: true,
+        screws: true, baseScrewPlacement: 'PERIMETER_CELLS', baseScrewDepth: 6,
         baseMagnetPlacement: 'OUTER_CORNERS', baseMagnetEasyRemover: true,
         label: true, labelAlignment: 'FULL_WIDTH',
         dividers: true, compartmentRows: 2, compartmentColumns: 3, dividerThickness: 2,

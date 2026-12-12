@@ -205,6 +205,16 @@ along the straight back wall, clear of the corner fillets.
 | L4 | 1x1x2 | Center, Length 40 | Regenerates without a shelf or length error. Raising height to 3 must flag Length. Disabling Add Label clears the error. |
 | L5 | 3x3x6 | Preview with 0.4 clearance, 2x3 compartments, 2 mm dividers, Length 30 | Each shelf spans 39.33 mm at Full Width. Switch to Left, Center and Right. Each 30 mm shelf starts 2.55, 4.67 or 6.78 mm from its own left wall. Length 35 must flag Length. |
 
+## Screw placement
+
+On the 3x3 preview, check for 32 perimeter screw bores and four corner magnet
+pockets. Section the bin and check that 6 mm screw cuts stop at 4.75 mm.
+Switch screws to Outer Corners and magnets to All Cells. Expect four concentric
+bores and 36 pockets. Disable magnets and verify four bores remain. Try a
+1x3 bin with Perimeter Cells (12 bores) and Outer Corners (four).
+Verify warnings for M (magnets), O (both), and 8.5 mm screws at 0.4 mm
+clearance with 6.5 mm magnets (screws only). Check the other pattern still cuts.
+
 ## Base holes
 
 Use a 1x1x6 bin unless specified. For magnets use All Cells, diameter 6.5 and depth 2.4
